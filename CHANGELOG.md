@@ -1,0 +1,312 @@
+# Changelog
+
+All notable changes to the Beardo Multisite Analytics for GA4 plugin will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.6.0] - 2026-06-05
+
+### Security
+- Security hardening audit performed by Get Shield Security.
+- Hardened nonce verification, capability checks, and output escaping across AJAX handlers and settings pages.
+- Improved sanitization of all user-supplied inputs at system boundaries.
+- Restricted uninstall cleanup to network administrators only.
+- Reviewed OAuth callback and token handling for injection and SSRF risks.
+
+## [1.5.2] - 2026-05-29
+
+### Changed
+- Bumped plugin version to 1.5.2.
+
+## [1.5.1] - 2026-05-28
+
+### Changed
+- Bumped plugin version to 1.5.1.
+
+## [1.5.0] - 2026-03-28
+
+### Added
+- Release packaging workflow with `create-dist.ps1`, versioned ZIP output, and a mirrored `dist-live/ga4-multisite-dashboard/` folder for fast local deploys
+- Composer shortcuts for release packaging (`composer run dist`) and live-only syncs without ZIP creation (`composer run dist:live`)
+- Expanded PHPUnit coverage for OAuth token exchange, token refresh, and property-domain fetch branches
+
+### Changed
+- SonarQube scan workflow now regenerates coverage before analysis and imports Clover coverage consistently
+- Coverage generation now forces PCOV to target this plugin directory so local coverage reports reflect real execution data
+- Distribution builds now include only release-safe plugin files while preserving bundled runtime assets such as Chart.js
+
+### Fixed
+- Resolved SonarQube new-code issues and restored quality-gate compliance
+- Improved new-code coverage to exceed the SonarQube threshold
+- Corrected distribution filtering so development files are excluded without stripping required frontend runtime assets
+
+## [1.4.1] - 2026-01-05
+
+### Fixed
+- Dashboard widget: Backfill device/OS datasets when core metrics are cached, preventing “Active Users by Device/OS” charts from disappearing due to partial cache expiry
+
+## [1.4.0] - 2026-01-05
+
+### Added
+- Network settings (Subsites tab): New "Login" column linking to each site's wp-admin
+
+### Changed
+- Network settings (Subsites tab): Converted to a WP_List_Table for consistent search, sorting, and pagination (matches Properties tab)
+- Network settings (Subsites tab): Domain display no longer includes trailing slashes
+
+### Fixed
+- Tabler icon sprite now loads correctly on the Network Settings submenu screen
+
+## [1.1.0] - 2025-12-27
+
+### Added
+- Single-site support (non-multisite installs)
+- Global option wrapper to store settings in network options (multisite) or normal options (single-site) without changing option keys
+- Actionable OAuth error notices on settings pages (e.g. access denied, invalid client, expired auth attempt)
+
+### Changed
+- Settings location is now automatic:
+	- Multisite: Network Admin → Settings → GA4 Analytics
+	- Single-site: Settings → GA4 Analytics
+- OAuth callback failures now redirect back to settings with helpful guidance (instead of fatal error screens)
+
+### Security
+- Improved request hardening (unslashing before sanitization, safer redirects)
+- Safer email header handling for error notifications
+- Allowlisted dashboard widget date range input
+
+### Removed
+- Legacy direct-file OAuth callback endpoint (admin-post is the only supported OAuth callback route)
+
+## [1.2.0] - 2025-12-31
+
+### Added
+- Chart type selectors for supported charts (where available)
+- New dashboard widgets for active users by device and by OS
+
+### Changed
+- Minimum PHP version increased to 8.0
+- Dashboard icon sprite output moved to a safe admin head hook
+
+### Fixed
+- Tabler icon rendering in dashboard overview cards (SVG allowlisting)
+- WordPress Coding Standards: i18n translator comments and safer output handling
+- Cache maintenance operations refactored to avoid direct database queries flagged by plugin checkers
+
+### Security
+- Additional request hardening for AJAX endpoints (strict input validation, rate limiting)
+
+## [1.3.0] - 2026-01-01
+
+### Added
+- Versioned AEAD encryption envelope for stored secrets (Sodium preferred, OpenSSL-GCM fallback)
+- Automatic migration of legacy stored values on successful read
+- Actionable “How to fix” steps in error notification emails
+- Persistent network admin notices on the GA4 network settings page
+
+### Changed
+- OAuth Client ID and Client Secret are stored encrypted (and decrypted for display in settings)
+- Error notifications are network-only (recipients must be configured in Network Admin → Settings → GA4 Analytics)
+- Error notification emails are throttled to once per refresh window per condition (uses Cache Duration)
+
+### Security
+- Stored OAuth secrets now use authenticated encryption when available (reduces risk of undetected tampering)
+
+## [1.3.1] - 2026-01-01
+
+### Added
+- Network settings: Export GA4 properties to CSV
+- Network settings: Export subsites/property assignments to CSV
+- Network settings: Domain column for GA4 properties (from GA Admin API web streams)
+- Network settings: Last properties sync timestamp (with timezone label)
+- Settings/Instructions: Copy Redirect URI button
+- Plugins screen: "Settings" link in plugin meta row
+
+### Changed
+- Network settings: Hide the WP admin footer bar on the GA4 settings screen
+- Network settings: Right-justified Re-sync/Export buttons
+
+### Fixed
+- CSV export endpoint now uses the correct admin-post route
+- Network settings: Subsites table now reliably lists sites
+
+### Security
+- CSV export hardening (capability checks, nonces, CSV injection mitigation)
+
+## [1.3.2] - 2026-01-02
+
+### Added
+- Network settings: New Properties/Subsites tabs (shown only after authentication)
+- Network settings: Paginated/searchable Properties table (better for large networks)
+
+### Changed
+- Network settings: After OAuth, default landing tab is Properties
+- CSV exports now respect current view state (properties search/sort; subsites filter)
+
+### Fixed
+- Properties table: Domain column is now sortable (ASC/DESC)
+
+## [1.0.0] - 2025-12-17
+
+### Added
+- Initial plugin release
+- Network-level OAuth 2.0 authentication with Google Analytics
+- Per-subsite GA4 property selection
+- Dashboard widget with real-time analytics display
+- Overview metrics cards (Users, Sessions, Pageviews, Avg. Duration)
+- Interactive traffic trend line chart (Chart.js)
+- Top 5 pages table with view counts
+- Traffic sources pie chart
+- Date range selector (7, 30, 90 days)
+- Smart caching system (12-24 hour configurable TTL)
+- HTML email notifications with site logo
+- Optional API request logging with auto-rotation
+- Error banner display for administrators
+- AJAX-powered data refresh
+- Mobile responsive design
+- WCAG 2.1 AA accessibility compliance
+- WordPress Coding Standards compliant code
+- Comprehensive inline documentation
+- Translation-ready with POT file
+- Encryption of OAuth tokens using WordPress salts
+- Network admin settings page
+- Subsite admin settings page
+- Automatic log cleanup (30-day retention)
+- Connection status indicators
+- Cache statistics display
+- Manual cache clearing
+- Properties list re-sync functionality
+- Test connection feature
+- OAuth disconnect functionality
+
+### Security
+- Input sanitization on all user inputs
+- Output escaping for XSS prevention
+- Nonce verification on all AJAX requests
+- Capability checks on all admin actions
+- Encrypted storage of OAuth tokens (AES-256-CBC)
+- SQL injection prevention using $wpdb->prepare()
+- Protected log directory with .htaccess
+
+### Performance
+- Transient-based caching for API responses
+- Conditional asset loading (only on dashboard)
+- Local vendor Chart.js library
+- Optimized database queries
+- Lazy loading of dashboard widget
+- Batched API requests where possible
+
+### Accessibility
+- ARIA labels on interactive elements
+- Keyboard navigation support
+- High contrast mode support
+- Screen reader text for icons
+- Focus indicators on all interactive elements
+- Semantic HTML structure
+- Alternative text for all images
+
+### Internationalization
+- All strings wrapped in translation functions
+- Text domain: `ga4-multisite-dashboard`
+- POT file generated for translators
+- RTL language support ready
+
+### Documentation
+- Comprehensive README.md with setup instructions
+- SETUP_GUIDE.md for quick start
+- Inline PHPDoc comments on all functions
+- JavaScript JSDoc comments
+- Code examples for common customizations
+- Troubleshooting guide
+- FAQ section
+
+---
+
+## [Unreleased]
+
+### Planned Features
+- Custom date range picker
+- Export analytics data to CSV/PDF
+- Monthly overview HTML email reports (per-subsite email list configuration)
+- Scheduled email reports
+- Tabbed analytics interface with multiple pages/sections
+- Widget customization options
+- Multiple property comparison
+- Goals and conversion tracking
+- Real-time visitor counter
+- Enhanced mobile app support
+- Integration with other analytics platforms
+- Custom dashboard templates
+- Role-based widget visibility
+- Advanced filtering options
+
+### Under Consideration
+- Gutenberg block for displaying analytics
+- Shortcode support for frontend display
+- REST API endpoints for external access
+- WP-CLI commands for management
+- Multisite network-wide analytics dashboard
+- Custom metric calculations
+- Data retention settings
+- GDPR compliance features
+- IP anonymization options
+
+---
+
+## Version History
+
+### Version Numbering
+
+- **Major version (X.0.0)**: Breaking changes, major features
+- **Minor version (1.X.0)**: New features, backwards compatible
+- **Patch version (1.0.X)**: Bug fixes, minor improvements
+
+### Support Policy
+
+- **Current version**: Full support and updates
+- **Previous major version**: Security updates only
+- **Older versions**: No longer supported
+
+---
+
+## Upgrade Instructions
+
+### From Future Versions
+
+Instructions will be added here when updates are released.
+
+### Notes for 1.0.0
+
+This is the initial release. No upgrade path needed.
+
+---
+
+## Breaking Changes
+
+None in version 1.0.0 (initial release).
+
+---
+
+## Deprecation Notices
+
+None in version 1.0.0 (initial release).
+
+---
+
+## Contributors
+
+- [Your Name] - Initial development and release
+
+---
+
+## Links
+
+- [GitHub Repository](https://github.com/mbiolsi/multisite-analytics-ga4)
+- [WordPress Plugin Directory](https://wordpress.org/plugins/multisite-analytics-ga4)
+- [Issue Tracker](https://github.com/mbiolsi/multisite-analytics-ga4/issues)
+- [Documentation](https://github.com/mbiolsi/multisite-analytics-ga4/wiki)
+
+---
+
+*For detailed commit history, see [GitHub Commits](https://github.com/mbiolsi/multisite-analytics-ga4/commits)*

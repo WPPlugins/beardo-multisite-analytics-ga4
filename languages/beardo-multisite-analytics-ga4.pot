@@ -1,0 +1,294 @@
+# Copyright (C) 2025 Beardo Multisite Analytics for GA4
+# This file is distributed under the same license as the Beardo Multisite Analytics for GA4 plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: Beardo Multisite Analytics for GA4 1.6.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/beardo-multisite-analytics-ga4\n"
+"POT-Creation-Date: 2025-12-17 00:00:00+00:00\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: 2025-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: en\n"
+
+#: multisite-analytics-ga4.php
+msgid "This plugin requires WordPress Multisite."
+msgstr ""
+
+msgid "Plugin Activation Error"
+msgstr ""
+
+msgid "GA4 Analytics"
+msgstr ""
+
+msgid "Users"
+msgstr ""
+
+msgid "Sessions"
+msgstr ""
+
+msgid "Pageviews"
+msgstr ""
+
+msgid "Avg. Duration"
+msgstr ""
+
+msgid "Traffic Trend"
+msgstr ""
+
+msgid "Top 5 Pages"
+msgstr ""
+
+msgid "Traffic Sources"
+msgstr ""
+
+msgid "Last 7 days"
+msgstr ""
+
+msgid "Last 30 days"
+msgstr ""
+
+msgid "Last 90 days"
+msgstr ""
+
+msgid "Date Range:"
+msgstr ""
+
+msgid "Updated %s ago"
+msgstr ""
+
+msgid "Loading analytics data..."
+msgstr ""
+
+msgid "Page"
+msgstr ""
+
+msgid "Views"
+msgstr ""
+
+msgid "No data available."
+msgstr ""
+
+msgid "GA4 Error:"
+msgstr ""
+
+msgid "Occurred %s ago"
+msgstr ""
+
+msgid "OAuth Client ID"
+msgstr ""
+
+msgid "OAuth Client Secret"
+msgstr ""
+
+msgid "Enter the Client ID from your Google Cloud Console."
+msgstr ""
+
+msgid "Enter the Client Secret from your Google Cloud Console."
+msgstr ""
+
+msgid "Authenticate with Google"
+msgstr ""
+
+msgid "Cache Duration"
+msgstr ""
+
+msgid "12 hours"
+msgstr ""
+
+msgid "24 hours"
+msgstr ""
+
+msgid "How long to cache analytics data before fetching fresh data."
+msgstr ""
+
+msgid "Error Notification Emails"
+msgstr ""
+
+msgid "Comma-separated email addresses to receive error notifications."
+msgstr ""
+
+msgid "API Logging"
+msgstr ""
+
+msgid "Enable API request logging"
+msgstr ""
+
+msgid "Connection Status"
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "Not Connected"
+msgstr ""
+
+msgid "Your site is connected to Google Analytics 4."
+msgstr ""
+
+msgid "Enter your OAuth credentials below and click \"Authenticate with Google\"."
+msgstr ""
+
+msgid "Test Connection"
+msgstr ""
+
+msgid "Disconnect"
+msgstr ""
+
+msgid "Available GA4 Properties"
+msgstr ""
+
+msgid "Re-sync"
+msgstr ""
+
+msgid "Subsites can select from these properties in their settings."
+msgstr ""
+
+msgid "Property Name"
+msgstr ""
+
+msgid "Property ID"
+msgstr ""
+
+msgid "Account"
+msgstr ""
+
+msgid "Select GA4 Property"
+msgstr ""
+
+msgid "-- Select Property --"
+msgstr ""
+
+msgid "Select the GA4 property to display analytics for this site."
+msgstr ""
+
+msgid "Cache Status"
+msgstr ""
+
+msgid "Last Sync:"
+msgstr ""
+
+msgid "Cached Items:"
+msgstr ""
+
+msgid "Clear Cache"
+msgstr ""
+
+msgid "Save Property"
+msgstr ""
+
+msgid "Successfully authenticated with Google Analytics!"
+msgstr ""
+
+msgid "Settings saved successfully!"
+msgstr ""
+
+msgid "Authentication failed. Please check your credentials and try again."
+msgstr ""
+
+msgid "Connection successful!"
+msgstr ""
+
+msgid "Connection failed: "
+msgstr ""
+
+msgid "Are you sure you want to disconnect? This will affect all subsites."
+msgstr ""
+
+msgid "Property saved successfully!"
+msgstr ""
+
+msgid "Cache cleared successfully!"
+msgstr ""
+
+msgid "Failed to clear cache."
+msgstr ""
+
+msgid "Clearing..."
+msgstr ""
+
+msgid "Testing..."
+msgstr ""
+
+msgid "Failed to sync properties: "
+msgstr ""
+
+msgid "Error loading data"
+msgstr ""
+
+msgid "Loading..."
+msgstr ""
+
+msgid "GA4 Analytics Error Notification"
+msgstr ""
+
+msgid "An error occurred with the GA4 Analytics integration on your site."
+msgstr ""
+
+msgid "Site:"
+msgstr ""
+
+msgid "Blog ID:"
+msgstr ""
+
+msgid "GA4 Property:"
+msgstr ""
+
+msgid "Time:"
+msgstr ""
+
+msgid "Error Message:"
+msgstr ""
+
+msgid "Please review your GA4 configuration and ensure the API credentials are valid."
+msgstr ""
+
+msgid "Go to Settings"
+msgstr ""
+
+msgid "This is an automated notification from %s"
+msgstr ""
+
+msgid "Beardo Multisite Analytics for GA4 Plugin"
+msgstr ""
+
+msgid "Never"
+msgstr ""
+
+msgid "ago"
+msgstr ""
+
+msgid "Not configured"
+msgstr ""
+
+msgid "Network-wide"
+msgstr ""
+
+msgid "Untitled"
+msgstr ""
+
+msgid "Insufficient permissions."
+msgstr ""
+
+msgid "Invalid OAuth state."
+msgstr ""
+
+msgid "No property configured."
+msgstr ""
+
+msgid "You do not have permission to access this page."
+msgstr ""
+
+msgid "Google Analytics is not configured at the network level. Please contact your network administrator or configure it in %s."
+msgstr ""
+
+msgid "Network Settings"
+msgstr ""
+
+msgid "No GA4 properties found. Please sync properties in the network settings."
+msgstr ""
+
+msgid "Dismiss this notice."
+msgstr ""

@@ -1,0 +1,220 @@
+/**
+ * GA4 Admin Styles
+ *
+ * @package Beardo_GA4_Multisite_Dashboard
+ * @since 1.0.0
+ */
+
+/* Settings Container */
+.ga4-settings-container {
+	max-width: 1200px;
+}
+
+/* Status Box */
+.ga4-status-box {
+	background: #fff;
+	border: 1px solid #e5e5e5;
+	border-radius: 6px;
+	padding: 20px;
+	margin: 20px 0;
+}
+
+.ga4-status-box h2 {
+	margin-top: 0;
+	font-size: 18px;
+}
+
+.ga4-status-indicator {
+	padding: 15px 0;
+}
+
+.ga4-status-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 8px 16px;
+	border-radius: 4px;
+	font-weight: 600;
+	font-size: 14px;
+	margin-bottom: 10px;
+}
+
+.ga4-status-badge .dashicons {
+	margin-right: 8px;
+	font-size: 20px;
+	width: 20px;
+	height: 20px;
+}
+
+.ga4-status-connected {
+	background: #d4edda;
+	color: #155724;
+	border: 1px solid #c3e6cb;
+}
+
+.ga4-status-disconnected {
+	background: #fff3cd;
+	color: #856404;
+	border: 1px solid #ffeeba;
+}
+
+/* Properties Box */
+.ga4-properties-box {
+	background: #fff;
+	border: 1px solid #e5e5e5;
+	border-radius: 6px;
+	padding: 20px;
+	margin: 20px 0;
+}
+
+.ga4-properties-box h2 {
+	margin-top: 0;
+	font-size: 18px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.ga4-properties-box .button-small {
+	font-size: 13px;
+	padding: 4px 8px;
+	height: auto;
+	line-height: 1.4;
+}
+
+.ga4-properties-box .button-small .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	margin-top: -2px;
+}
+
+/* Form Enhancements */
+.form-table th {
+	font-weight: 600;
+}
+
+.form-table input[type="text"],
+.form-table input[type="password"],
+.form-table textarea,
+.form-table select {
+	font-size: 14px;
+}
+
+.form-table .description {
+	font-size: 13px;
+	color: #666;
+	margin-top: 5px;
+}
+
+/* Button Enhancements */
+.button-large {
+	padding: 10px 20px !important;
+	height: auto !important;
+	line-height: 1.4 !important;
+	font-size: 14px !important;
+}
+
+.button .dashicons {
+	vertical-align: middle;
+}
+
+/* Instructions Tab */
+.ga4-instructions-container {
+	margin-top: 20px;
+}
+
+.ga4-instructions-container .card {
+	max-width: 100%;
+	padding: 20px;
+	margin-bottom: 20px;
+}
+
+.ga4-instructions-container h3 {
+	margin-top: 0;
+	margin-bottom: 15px;
+	font-size: 16px;
+	border-bottom: 1px solid #e5e5e5;
+	padding-bottom: 10px;
+}
+
+.ga4-instructions-container ol,
+.ga4-instructions-container ul {
+	line-height: 1.8;
+}
+
+.ga4-instructions-container ol > li {
+	margin-bottom: 15px;
+}
+
+.ga4-instructions-container ul ul {
+	margin-top: 5px;
+	margin-bottom: 10px;
+}
+
+.ga4-instructions-container code {
+	background: #f0f0f1;
+	padding: 2px 6px;
+	border-radius: 3px;
+	font-size: 13px;
+}
+
+.ga4-instructions-container .widefat th,
+.ga4-instructions-container .widefat td {
+	padding: 12px;
+}
+
+.ga4-instructions-container .widefat td ul {
+	margin: 5px 0 5px 20px;
+}
+
+/* Tab Navigation */
+.nav-tab-wrapper {
+	margin-bottom: 20px;
+}
+
+/* Prevent WP footer overlap on single-site GA4 settings page. */
+body.settings_page_ga4-settings #wpbody-content {
+	padding-bottom: 65px;
+}
+
+body.settings_page_ga4-settings #wpfooter {
+	position: relative;
+	margin-top: 24px;
+}
+
+/* Responsive */
+@media screen and (max-width: 782px) {
+	.ga4-properties-box h2 {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+	}
+
+	.form-table th,
+	.form-table td {
+		display: block;
+		width: 100%;
+	}
+
+	.form-table th {
+		padding-bottom: 0;
+	}
+
+	.ga4-instructions-container {
+		font-size: 14px;
+	}
+
+	.ga4-instructions-container .card {
+		padding: 15px;
+	}
+}
+
+/* Sites list table: login column alignment. */
+.wp-list-table th#login,
+.wp-list-table tfoot th#login,
+.wp-list-table th.column-login,
+.wp-list-table tfoot th.column-login,
+.wp-list-table td.column-login {
+	width: 60px;
+	text-align: right !important;
+}

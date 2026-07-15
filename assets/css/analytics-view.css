@@ -1,0 +1,417 @@
+/**
+ * GA4 Analytics View Styles
+ *
+ * @package Beardo_GA4_Multisite_Dashboard
+ * @since 1.0.0
+ */
+
+/* Dashboard Customizations */
+body.index-php #beardo_ga4_analytics_widget .postbox-header {
+	display: none !important;
+}
+
+body.index-php #beardo_ga4_analytics_widget.postbox {
+	border: none !important;
+	box-shadow: none !important;
+}
+
+body.index-php #beardo_ga4_analytics_widget .inside {
+	margin: 0 !important;
+	padding: 0 !important;
+}
+
+/* Widget Container */
+.ga4-widget-container.ga4-view-context-widget {
+	margin: -12px -12px 0;
+	padding-top: 0;
+}
+
+.ga4-widget-container.ga4-view-context-full-page {
+	margin: 0;
+	padding-top: 0;
+}
+
+.ga4-analytics-page-wrap {
+	margin-bottom: 12px;
+}
+
+/* Widget Controls */
+.ga4-widget-controls {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 10px 15px;
+	margin: 2px;
+	background: transparent;
+	border-bottom: 1px solid #e5e5e5;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.ga4-date-range label {
+	margin-right: 8px;
+	font-weight: 600;
+}
+
+.ga4-date-select {
+	padding: 5px 10px;
+	border: 1px solid #ddd;
+	border-radius: 3px;
+	background: #fff;
+	min-width: 150px;
+}
+
+.ga4-last-updated {
+	font-size: 12px;
+	color: #666;
+}
+
+/* Loading State */
+.ga4-loading {
+	text-align: center;
+	padding: 40px 20px;
+}
+
+.ga4-loading .spinner {
+	float: none;
+	margin: 0 auto 10px;
+}
+
+/* Overview Cards */
+.ga4-overview {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 15px;
+	padding: 20px;
+	background: transparent;
+}
+
+.ga4-card {
+	display: flex;
+	align-items: center;
+	padding: 20px;
+	background: #fff;
+	border: 1px solid #e5e5e5;
+	border-radius: 6px;
+	transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ga4-card:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.ga4-card-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 50px;
+	height: 50px;
+	background: #0073aa;
+	border-radius: 50%;
+	margin-right: 15px;
+	flex-shrink: 0;
+	color: #fff;
+}
+
+.ga4-card-icon .ga4-icon {
+	width: 24px;
+	height: 24px;
+	display: block;
+}
+
+.ga4-card-content {
+	flex: 1;
+}
+
+.ga4-card-value {
+	font-size: 24px;
+	font-weight: 700;
+	color: #1e293b;
+	line-height: 1.2;
+	margin-bottom: 4px;
+}
+
+.ga4-card-label {
+	font-size: 13px;
+	color: #64748b;
+	font-weight: 500;
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+}
+
+/* Charts Container */
+.ga4-charts-container {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+	padding: 20px;
+	background: transparent;
+}
+
+.ga4-view-context-full-page .ga4-charts-container {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ga4-chart-box {
+	background: #fff;
+	border: 1px solid #e5e5e5;
+	border-radius: 6px;
+	padding: 20px;
+	min-width: 0;
+}
+
+.ga4-chart-wide {
+	grid-column: 1 / -1;
+}
+
+.ga4-chart-box h3 {
+	margin: 0 0 15px;
+	font-size: 16px;
+	font-weight: 600;
+	color: #1e293b;
+}
+
+.ga4-chart-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 15px;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.ga4-chart-header h3 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: #1e293b;
+}
+
+.ga4-chart-controls {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+	color: #666;
+}
+
+.ga4-chart-controls label {
+	margin: 0;
+	font-weight: 500;
+}
+
+.ga4-chart-type-select {
+	padding: 4px 8px;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	background: #fff;
+	font-size: 12px;
+	min-width: 80px;
+}
+
+.ga4-chart-type-select:focus {
+	outline: none;
+	border-color: #0073aa;
+	box-shadow: 0 0 0 1px #0073aa;
+}
+
+.ga4-chart-box canvas {
+	max-height: 400px;
+	width: 100% !important;
+	height: auto !important;
+}
+
+/* Top Pages Table */
+.ga4-pages-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.ga4-pages-table thead th {
+	text-align: left;
+	padding: 10px;
+	border-bottom: 2px solid #ddd;
+	font-weight: 600;
+	color: #1e293b;
+	font-size: 13px;
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+}
+
+.ga4-pages-table tbody tr {
+	border-bottom: 1px solid #e5e5e5;
+	transition: background-color 0.2s ease;
+}
+
+.ga4-pages-table tbody tr:hover {
+	background-color: #f0f9ff;
+}
+
+.ga4-pages-table td {
+	padding: 12px 10px;
+}
+
+.ga4-page-title strong {
+	color: #1e293b;
+	font-size: 14px;
+}
+
+.ga4-page-path {
+	color: #64748b;
+	font-size: 12px;
+	display: block;
+	margin-top: 2px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 300px;
+}
+
+.ga4-page-views {
+	text-align: right;
+	font-weight: 600;
+	color: #0073aa;
+	font-size: 15px;
+}
+
+.ga4-no-data {
+	text-align: center;
+	padding: 30px;
+	color: #666;
+	font-style: italic;
+}
+
+/* Error Notices */
+.ga4-errors {
+	padding: 15px;
+	background: #fff;
+	border-top: 1px solid #e5e5e5;
+}
+
+.ga4-error-notice {
+	margin-bottom: 10px;
+}
+
+.ga4-error-notice:last-child {
+	margin-bottom: 0;
+}
+
+/* Responsive Design */
+@media screen and (max-width: 782px) {
+	.ga4-overview {
+		grid-template-columns: 1fr;
+	}
+
+	.ga4-charts-container {
+		grid-template-columns: 1fr;
+	}
+
+	.ga4-widget-controls {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.ga4-card {
+		padding: 15px;
+	}
+
+	.ga4-card-icon {
+		width: 40px;
+		height: 40px;
+		margin-right: 10px;
+	}
+
+	.ga4-card-icon .dashicons {
+		font-size: 20px;
+		width: 20px;
+		height: 20px;
+	}
+
+	.ga4-card-value {
+		font-size: 20px;
+	}
+
+	.ga4-page-path {
+		max-width: 200px;
+	}
+}
+
+@media screen and (max-width: 600px) {
+	.ga4-pages-table {
+		font-size: 13px;
+	}
+
+	.ga4-page-title strong {
+		font-size: 13px;
+	}
+
+	.ga4-page-path {
+		font-size: 11px;
+		max-width: 150px;
+	}
+}
+
+/* High Contrast Mode (Accessibility) */
+@media (prefers-contrast: high) {
+	.ga4-card {
+		border: 2px solid #000;
+	}
+
+	.ga4-card-icon {
+		border: 2px solid #000;
+	}
+
+	.ga4-chart-box {
+		border: 2px solid #000;
+	}
+}
+
+/* Reduced Motion (Accessibility) */
+@media (prefers-reduced-motion: reduce) {
+	.ga4-card,
+	.ga4-pages-table tbody tr {
+		transition: none;
+	}
+
+	.ga4-card:hover {
+		transform: none;
+	}
+}
+
+/* Light theme forced - dark mode disabled */
+
+/* Spinner Animation */
+@keyframes spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.spin {
+	animation: spin 1s linear infinite;
+}
+
+/* Focus Styles (Accessibility) */
+.ga4-date-select:focus,
+.ga4-dismiss-error:focus {
+	outline: 2px solid #0073aa;
+	outline-offset: 2px;
+}
+
+/* Screen Reader Only Text */
+.screen-reader-text {
+	border: 0;
+	clip: rect(1px, 1px, 1px, 1px);
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute;
+	width: 1px;
+	word-wrap: normal !important;
+}
