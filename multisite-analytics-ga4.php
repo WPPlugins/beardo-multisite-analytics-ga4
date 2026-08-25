@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Beardo Multisite Analytics for GA4
  * Description: Display Google Analytics 4 data in site dashboard with network-level authentication.
- * Version: 1.7.2
+ * Version: 1.7.4
  * Author: Beardo.Tools
  * Author URI: https://beardo.tools
  * License: GPL v2 or later
@@ -12,7 +12,7 @@
  * Network: true
  * Requires at least: 6.0
  * Requires PHP: 8.0
- * Tested up to: 7.0
+ * Tested up to: 7.1
  *
  * @package Beardo_GA4_Multisite_Dashboard
  */
@@ -34,7 +34,7 @@ final class Beardo_GA4_Multisite_Dashboard {
 	 *
 	 * @var string
 	 */
-	const VERSION = '1.7.2';
+	const VERSION = '1.7.4';
 
 	/**
 	 * Minimum WordPress version.
@@ -145,10 +145,8 @@ final class Beardo_GA4_Multisite_Dashboard {
 	 * @return bool
 	 */
 	private function check_requirements() {
-		global $wp_version;
-
 		// Check WordPress version.
-		if ( version_compare( $wp_version, self::MIN_WP_VERSION, '<' ) ) {
+		if ( version_compare( get_bloginfo( 'version' ), self::MIN_WP_VERSION, '<' ) ) {
 			add_action( 'admin_notices', array( $this, 'wp_version_notice' ) );
 			return false;
 		}
@@ -240,8 +238,12 @@ final class Beardo_GA4_Multisite_Dashboard {
 		// Add icon sprite to admin head.
 		add_action( 'admin_head', array( $this, 'add_icon_sprite_to_head' ) );
 
-		// Add security headers for admin pages.
-		add_action( 'admin_init', array( $this, 'add_security_headers' ) );
+		// Add security headers for admin pages. Hooked on current_screen, not
+		// admin_init: core assigns $hook_suffix (and the current screen) only
+		// AFTER admin_init fires, so an admin_init callback can never match a
+		// plugin screen. current_screen fires right after that assignment and
+		// still before any output, so headers can be sent.
+		add_action( 'current_screen', array( $this, 'add_security_headers' ) );
 
 		// On multisite, migrate per-site legacy options lazily on first admin load.
 		add_action(
@@ -379,53 +381,60 @@ final class Beardo_GA4_Multisite_Dashboard {
 	}
 
 	/**
-	 * Get admin screen IDs where plugin UI can run.
+	 * Get admin page hooks where plugin UI can run.
 	 *
-	 * @since 1.5.2
+	 * Page hooks are captured from the add_*_page() return values at menu
+	 * registration time, so the gate can never drift from core's screen
+	 * naming conventions. The site dashboard (widget host) is handled
+	 * separately in is_plugin_admin_screen().
+	 *
+	 * @since 1.7.3
 	 * @return string[]
 	 */
-	private function get_plugin_admin_screen_ids() {
-		return array(
-			'dashboard',
-			'dashboard_page_beardo-ga4-dashboard-analytics',
-			'toplevel_page_beardo-ga4-network-settings',
-			'settings_page_beardo-ga4-network-settings-network',
-			'settings_page_beardo-ga4-settings',
-		);
+	private function get_plugin_admin_page_hooks() {
+		$page_hooks = array();
+
+		if ( $this->admin instanceof Beardo_GA4_Admin ) {
+			$page_hooks = $this->admin->get_page_hooks();
+		}
+
+		return $page_hooks;
 	}
 
 	/**
-	 * Get the current admin screen ID.
+	 * Get the current admin page hook.
 	 *
-	 * @since 1.5.2
+	 * Core sets $hook_suffix after admin_init and before current_screen
+	 * fires, and unlike WP_Screen IDs it carries no network-admin suffix, so
+	 * it matches the add_*_page() return values in both site and network
+	 * admin. Callers must run on current_screen or later.
+	 *
+	 * @since 1.7.3
 	 * @return string
 	 */
-	private function get_current_admin_screen_id() {
-		$current_screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		$screen_id      = '';
-
-		if ( $current_screen && isset( $current_screen->id ) ) {
-			$screen_id = (string) $current_screen->id;
-		}
-
-		return $screen_id;
+	private function get_current_admin_page_hook() {
+		return isset( $GLOBALS['hook_suffix'] ) ? (string) $GLOBALS['hook_suffix'] : '';
 	}
 
 	/**
 	 * Check whether an admin screen belongs to this plugin.
 	 *
 	 * @since 1.5.2
-	 * @param string $screen_id Screen ID.
+	 * @param string $page_hook Admin page hook.
 	 * @return bool
 	 */
-	private function is_plugin_admin_screen( $screen_id ) {
-		$is_plugin_screen = false;
-
-		if ( '' !== $screen_id ) {
-			$is_plugin_screen = in_array( $screen_id, $this->get_plugin_admin_screen_ids(), true );
+	private function is_plugin_admin_screen( $page_hook ) {
+		if ( '' === $page_hook ) {
+			return false;
 		}
 
-		return $is_plugin_screen;
+		// The site dashboard hosts the analytics widget; the network admin
+		// dashboard has no plugin UI.
+		if ( 'index.php' === $page_hook ) {
+			return ! is_network_admin();
+		}
+
+		return in_array( $page_hook, $this->get_plugin_admin_page_hooks(), true );
 	}
 
 	/**
@@ -438,8 +447,8 @@ final class Beardo_GA4_Multisite_Dashboard {
 			return;
 		}
 
-		$screen_id = $this->get_current_admin_screen_id();
-		if ( ! $this->is_plugin_admin_screen( $screen_id ) ) {
+		$page_hook = $this->get_current_admin_page_hook();
+		if ( ! $this->is_plugin_admin_screen( $page_hook ) ) {
 			return;
 		}
 
@@ -455,6 +464,7 @@ final class Beardo_GA4_Multisite_Dashboard {
 		$csp .= "script-src 'self' 'unsafe-inline'; ";
 		$csp .= "style-src 'self' 'unsafe-inline'; ";
 		$csp .= "img-src 'self' data: https:; ";
+		$csp .= "font-src 'self' data:; ";
 		$csp .= "connect-src 'self'; ";
 		$csp .= "frame-ancestors 'self';";
 
@@ -493,8 +503,8 @@ final class Beardo_GA4_Multisite_Dashboard {
 		}
 
 		// Only output on screens where our widget/settings can appear.
-		$screen_id = $this->get_current_admin_screen_id();
-		if ( '' !== $screen_id && ! $this->is_plugin_admin_screen( $screen_id ) ) {
+		$page_hook = $this->get_current_admin_page_hook();
+		if ( '' !== $page_hook && ! $this->is_plugin_admin_screen( $page_hook ) ) {
 			return;
 		}
 

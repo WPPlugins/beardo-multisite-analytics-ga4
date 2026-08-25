@@ -5,6 +5,42 @@
  * @since 1.0.0
  */
 
+/*
+ * Theme tokens — light defaults, declared on the plugin's own containers
+ * (never :root); see docs/admin-theme-compat.md. Under WP Admin Pro dark
+ * mode (body.wapc-dark) the tokens re-seed from the active --wapc-c-*
+ * palette, with hard dark fallbacks so the block is inert everywhere else.
+ */
+.ga4-settings-container,
+.ga4-instructions-container {
+	--ga4-surface: #fff;
+	--ga4-surface-alt: #f0f0f1;
+	--ga4-border: #e5e5e5;
+	--ga4-text-muted: #646970;
+	--ga4-accent: var(--wp-admin-theme-color, #2271b1);
+	--ga4-badge-ok-bg: #edfaef;
+	--ga4-badge-ok-text: #005c12;
+	--ga4-badge-ok-border: #b8e6bf;
+	--ga4-badge-warn-bg: #fcf9e8;
+	--ga4-badge-warn-text: #614200;
+	--ga4-badge-warn-border: #f5e6ab;
+}
+
+body.wapc-dark .ga4-settings-container,
+body.wapc-dark .ga4-instructions-container {
+	--ga4-surface: var(--wapc-c-content-bg-color, #1f2428);
+	--ga4-surface-alt: var(--wapc-c-secondary-surface-color, #2c3338);
+	--ga4-border: var(--wapc-c-form-border-color, #3c434a);
+	--ga4-text-muted: var(--wapc-c-post-list-meta-color, #a7aaad);
+	--ga4-accent: var(--wapc-c-link-color, #4f94d4);
+	--ga4-badge-ok-bg: rgba(0, 163, 42, 0.15);
+	--ga4-badge-ok-text: #68de7c;
+	--ga4-badge-ok-border: rgba(0, 163, 42, 0.4);
+	--ga4-badge-warn-bg: rgba(240, 180, 41, 0.15);
+	--ga4-badge-warn-text: #f2d675;
+	--ga4-badge-warn-border: rgba(240, 180, 41, 0.4);
+}
+
 /* Settings Container */
 .ga4-settings-container {
 	max-width: 1200px;
@@ -12,8 +48,8 @@
 
 /* Status Box */
 .ga4-status-box {
-	background: #fff;
-	border: 1px solid #e5e5e5;
+	background: var(--ga4-surface);
+	border: 1px solid var(--ga4-border);
 	border-radius: 6px;
 	padding: 20px;
 	margin: 20px 0;
@@ -46,21 +82,21 @@
 }
 
 .ga4-status-connected {
-	background: #d4edda;
-	color: #155724;
-	border: 1px solid #c3e6cb;
+	background: var(--ga4-badge-ok-bg);
+	color: var(--ga4-badge-ok-text);
+	border: 1px solid var(--ga4-badge-ok-border);
 }
 
 .ga4-status-disconnected {
-	background: #fff3cd;
-	color: #856404;
-	border: 1px solid #ffeeba;
+	background: var(--ga4-badge-warn-bg);
+	color: var(--ga4-badge-warn-text);
+	border: 1px solid var(--ga4-badge-warn-border);
 }
 
 /* Properties Box */
 .ga4-properties-box {
-	background: #fff;
-	border: 1px solid #e5e5e5;
+	background: var(--ga4-surface);
+	border: 1px solid var(--ga4-border);
 	border-radius: 6px;
 	padding: 20px;
 	margin: 20px 0;
@@ -89,10 +125,6 @@
 }
 
 /* Form Enhancements */
-.form-table th {
-	font-weight: 600;
-}
-
 .form-table input[type="text"],
 .form-table input[type="password"],
 .form-table textarea,
@@ -102,16 +134,7 @@
 
 .form-table .description {
 	font-size: 13px;
-	color: #666;
 	margin-top: 5px;
-}
-
-/* Button Enhancements */
-.button-large {
-	padding: 10px 20px !important;
-	height: auto !important;
-	line-height: 1.4 !important;
-	font-size: 14px !important;
 }
 
 .button .dashicons {
@@ -133,7 +156,7 @@
 	margin-top: 0;
 	margin-bottom: 15px;
 	font-size: 16px;
-	border-bottom: 1px solid #e5e5e5;
+	border-bottom: 1px solid var(--ga4-border);
 	padding-bottom: 10px;
 }
 
@@ -152,7 +175,7 @@
 }
 
 .ga4-instructions-container code {
-	background: #f0f0f1;
+	background: var(--ga4-surface-alt);
 	padding: 2px 6px;
 	border-radius: 3px;
 	font-size: 13px;
@@ -165,6 +188,26 @@
 
 .ga4-instructions-container .widefat td ul {
 	margin: 5px 0 5px 20px;
+}
+
+/* Redirect URI callout (instructions tab) */
+.ga4-redirect-uri-box {
+	background: var(--ga4-surface-alt);
+	padding: 10px;
+	margin: 10px 0;
+	border-left: 4px solid var(--ga4-accent);
+	word-break: break-all;
+	font-family: monospace;
+}
+
+.ga4-redirect-uri-actions {
+	margin: -4px 0 8px 0;
+}
+
+.ga4-redirect-uri-note {
+	margin: 5px 0 0 0;
+	color: var(--ga4-text-muted);
+	font-size: 13px;
 }
 
 /* Tab Navigation */

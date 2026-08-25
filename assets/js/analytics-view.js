@@ -12,9 +12,18 @@
 
 	// Chart instances.
 	let trafficChart = null;
-	let sourcesChart = null;
-	let devicesChart = null;
-	let osChart = null;
+	const categoryCharts = {
+		sources: null,
+		devices: null,
+		os: null
+	};
+
+	// Canvas id and palette slice per category chart.
+	const categoryChartConfigs = {
+		sources: { canvasId: 'ga4-sources-chart', seriesCount: 6 },
+		devices: { canvasId: 'ga4-devices-chart', seriesCount: 5 },
+		os: { canvasId: 'ga4-os-chart', seriesCount: 7 }
+	};
 
 	// Chart type preferences.
 	let chartTypes = {
@@ -22,6 +31,70 @@
 		devices: 'doughnut',
 		os: 'doughnut'
 	};
+
+	// Light-theme fallbacks, kept in sync with the --ga4-* token defaults in
+	// analytics-view.css (see docs/admin-theme-compat.md).
+	const chartThemeFallbacks = {
+		accent: '#2271b1',
+		surface: '#fff',
+		grid: 'rgba(0, 0, 0, 0.05)',
+		text: '#646970',
+		tooltipBg: 'rgba(0, 0, 0, 0.8)',
+		palette: ['#2271b1', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7']
+	};
+
+	/**
+	 * Read the chart theme off the container's --ga4-chart-* tokens.
+	 *
+	 * Called at every render so a re-render (date range or chart type
+	 * change) picks up the theme active at that moment.
+	 *
+	 * @return {Object} Theme colors.
+	 */
+	function getChartTheme() {
+		if (typeof getComputedStyle !== 'function' || typeof document.querySelector !== 'function') {
+			return chartThemeFallbacks;
+		}
+
+		const container = document.querySelector('.ga4-widget-container');
+		if (!container) {
+			return chartThemeFallbacks;
+		}
+
+		const styles = getComputedStyle(container);
+		const read = function(name, fallback) {
+			return (styles.getPropertyValue(name) || '').trim() || fallback;
+		};
+
+		return {
+			accent: read('--ga4-chart-accent', chartThemeFallbacks.accent),
+			surface: read('--ga4-chart-border', chartThemeFallbacks.surface),
+			grid: read('--ga4-chart-grid', chartThemeFallbacks.grid),
+			text: read('--ga4-chart-text', chartThemeFallbacks.text),
+			tooltipBg: read('--ga4-chart-tooltip-bg', chartThemeFallbacks.tooltipBg),
+			palette: chartThemeFallbacks.palette.map(function(fallback, index) {
+				return read('--ga4-chart-' + (index + 1), fallback);
+			})
+		};
+	}
+
+	/**
+	 * Convert a hex color to an rgba() string.
+	 *
+	 * @param {string} color Hex color (#rgb or #rrggbb).
+	 * @param {number} alpha Alpha channel (0-1).
+	 * @return {string} rgba() color, or the input unchanged if not hex.
+	 */
+	function hexToRgba(color, alpha) {
+		const hex = color.replace('#', '');
+		if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(hex)) {
+			return color;
+		}
+
+		const full = hex.length === 3 ? hex.replace(/./g, function(c) { return c + c; }) : hex;
+		const num = parseInt(full, 16);
+		return 'rgba(' + (num >> 16) + ', ' + ((num >> 8) & 255) + ', ' + (num & 255) + ', ' + alpha + ')';
+	}
 
 	/**
 	 * Initialize the widget.
@@ -167,17 +240,12 @@
 			renderTrafficChart(data.trend);
 		}
 
-		if (data.sources && data.sources.labels && data.sources.labels.length > 0) {
-			renderSourcesChart(data.sources, chartTypes.sources);
-		}
-
-		if (data.devices && data.devices.labels && data.devices.labels.length > 0) {
-			renderDevicesChart(data.devices, chartTypes.devices);
-		}
-
-		if (data.os && data.os.labels && data.os.labels.length > 0) {
-			renderOsChart(data.os, chartTypes.os);
-		}
+		Object.keys(categoryChartConfigs).forEach(function(chartName) {
+			const chartData = data[chartName];
+			if (chartData && chartData.labels && chartData.labels.length > 0) {
+				renderCategoryChart(chartName, chartData, chartTypes[chartName]);
+			}
+		});
 	}
 
 	/**
@@ -232,17 +300,7 @@
 		if (typeof beardoGa4Widget !== 'undefined' && beardoGa4Widget.initialData) {
 			const data = beardoGa4Widget.initialData[chartName];
 			if (data && data.labels && data.labels.length > 0) {
-				switch (chartName) {
-					case 'sources':
-						renderSourcesChart(data, chartType);
-						break;
-					case 'devices':
-						renderDevicesChart(data, chartType);
-						break;
-					case 'os':
-						renderOsChart(data, chartType);
-						break;
-				}
+				renderCategoryChart(chartName, data, chartType);
 			}
 		}
 	}
@@ -261,10 +319,12 @@
 			trafficChart.destroy();
 		}
 
+		const theme = getChartTheme();
+
 		// Create gradient.
 		const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 300);
-		gradient.addColorStop(0, 'rgba(0, 115, 170, 0.3)');
-		gradient.addColorStop(1, 'rgba(0, 115, 170, 0.0)');
+		gradient.addColorStop(0, hexToRgba(theme.accent, 0.3));
+		gradient.addColorStop(1, hexToRgba(theme.accent, 0));
 
 		trafficChart = new Chart(ctx, {
 			type: 'line',
@@ -273,14 +333,14 @@
 				datasets: [{
 					label: beardoGa4Widget.strings.sessions,
 					data: trendData.values || [],
-					borderColor: '#0073aa',
+					borderColor: theme.accent,
 					backgroundColor: gradient,
 					borderWidth: 2,
 					fill: true,
 					tension: 0.4,
 					pointRadius: 3,
-					pointBackgroundColor: '#0073aa',
-					pointBorderColor: '#fff',
+					pointBackgroundColor: theme.accent,
+					pointBorderColor: theme.surface,
 					pointBorderWidth: 2,
 					pointHoverRadius: 5
 				}]
@@ -297,7 +357,7 @@
 						display: false
 					},
 					tooltip: {
-						backgroundColor: 'rgba(0, 0, 0, 0.8)',
+						backgroundColor: theme.tooltipBg,
 						padding: 12,
 						titleFont: {
 							size: 13,
@@ -320,16 +380,18 @@
 							callback: function(value) {
 								return formatNumber(value);
 							},
+							color: theme.text,
 							font: {
 								size: 11
 							}
 						},
 						grid: {
-							color: 'rgba(0, 0, 0, 0.05)'
+							color: theme.grid
 						}
 					},
 					x: {
 						ticks: {
+							color: theme.text,
 							font: {
 								size: 11
 							},
@@ -349,9 +411,10 @@
 	 * Get chart options based on chart type.
 	 *
 	 * @param {string} chartType The chart type.
+	 * @param {Object} theme     Theme colors from getChartTheme().
 	 * @return {Object} Chart options.
 	 */
-	function getChartOptions(chartType) {
+	function getChartOptions(chartType, theme) {
 		const baseOptions = {
 			responsive: true,
 			maintainAspectRatio: false,
@@ -359,6 +422,7 @@
 				legend: {
 					position: 'bottom',
 					labels: {
+						color: theme.text,
 						padding: 15,
 						font: {
 							size: 12
@@ -368,7 +432,7 @@
 					}
 				},
 				tooltip: {
-					backgroundColor: 'rgba(0, 0, 0, 0.8)',
+					backgroundColor: theme.tooltipBg,
 					padding: 12,
 					titleFont: {
 						size: 13,
@@ -390,7 +454,19 @@
 						ticks: {
 							callback: function(value) {
 								return formatNumber(value);
-							}
+							},
+							color: theme.text
+						},
+						grid: {
+							color: theme.grid
+						}
+					},
+					x: {
+						ticks: {
+							color: theme.text
+						},
+						grid: {
+							display: false
 						}
 					}
 				}
@@ -401,58 +477,26 @@
 	}
 
 	/**
-	 * Render traffic sources chart.
+	 * Get tooltip label callbacks for a category chart.
 	 *
-	 * @param {Object} sourcesData Sources data with labels and values.
-	 * @param {string} chartType The chart type to render.
+	 * Bar charts show plain values; doughnut charts add the percentage of
+	 * the total.
+	 *
+	 * @param {string} chartType The chart type.
+	 * @return {Object} Tooltip callbacks.
 	 */
-	function renderSourcesChart(sourcesData, chartType = 'doughnut') {
-		const ctx = document.getElementById('ga4-sources-chart');
-		if (!ctx) return;
-
-		// Destroy existing chart.
-		if (sourcesChart) {
-			sourcesChart.destroy();
-		}
-
-		// Color palette.
-		const colors = [
-			'#0073aa',
-			'#00a0d2',
-			'#f0f0f1',
-			'#72aee6',
-			'#2271b1',
-			'#135e96'
-		];
-
-		// Prepare datasets based on chart type.
-		let datasets = [];
-		const baseDataset = {
-			data: sourcesData.values || [],
-			backgroundColor: colors,
-			borderWidth: 2,
-			borderColor: '#fff'
-		};
-
+	function getCategoryTooltipCallbacks(chartType) {
 		if (chartType === 'bar') {
-			datasets = [{
-				...baseDataset,
-				backgroundColor: colors.map(color => color + '80'), // Add transparency
-				borderColor: colors,
-				borderWidth: 1
-			}];
-		} else {
-			datasets = [baseDataset];
+			return {
+				label: function(context) {
+					const label = context.dataset.label || context.label || '';
+					const value = formatNumber(context.parsed.y);
+					return label + ': ' + value;
+				}
+			};
 		}
 
-		// Get tooltip callbacks based on chart type
-		const tooltipCallbacks = chartType === 'bar' ? {
-			label: function(context) {
-				const label = context.dataset.label || context.label || '';
-				const value = formatNumber(context.parsed.y);
-				return label + ': ' + value;
-			}
-		} : {
+		return {
 			label: function(context) {
 				const label = context.label || '';
 				const value = formatNumber(context.parsed);
@@ -461,68 +505,43 @@
 				return label + ': ' + value + ' (' + percentage + '%)';
 			}
 		};
-
-		sourcesChart = new Chart(ctx, {
-			type: chartType,
-			data: {
-				labels: sourcesData.labels || [],
-				datasets: datasets
-			},
-			options: {
-				...getChartOptions(chartType),
-				plugins: {
-					...getChartOptions(chartType).plugins,
-					tooltip: {
-						...getChartOptions(chartType).plugins.tooltip,
-						callbacks: tooltipCallbacks
-					}
-				}
-			}
-		});
 	}
 
 	/**
-	 * Render device categories pie chart.
+	 * Render a category chart (sources, devices, os).
 	 *
-	 * @param {Object} devicesData Device data with labels and values.
-	 */
-	/**
-	 * Render device categories chart.
-	 *
-	 * @param {Object} devicesData Device data with labels and values.
+	 * @param {string} chartName Chart key in categoryChartConfigs.
+	 * @param {Object} data      Chart data with labels and values.
 	 * @param {string} chartType The chart type to render.
 	 */
-	function renderDevicesChart(devicesData, chartType = 'doughnut') {
-		const ctx = document.getElementById('ga4-devices-chart');
-		if (!ctx) return;
-
-		// Destroy existing chart.
-		if (devicesChart) {
-			devicesChart.destroy();
+	function renderCategoryChart(chartName, data, chartType = 'doughnut') {
+		const config = categoryChartConfigs[chartName];
+		const ctx = document.getElementById(config.canvasId);
+		if (!ctx) {
+			return;
 		}
 
-		// Color palette for devices.
-		const colors = [
-			'#0073aa',
-			'#00a0d2',
-			'#72aee6',
-			'#135e96',
-			'#f0f0f1'
-		];
+		// Destroy existing chart.
+		if (categoryCharts[chartName]) {
+			categoryCharts[chartName].destroy();
+		}
+
+		const theme = getChartTheme();
+		const colors = theme.palette.slice(0, config.seriesCount);
 
 		// Prepare datasets based on chart type.
 		let datasets = [];
 		const baseDataset = {
-			data: devicesData.values || [],
+			data: data.values || [],
 			backgroundColor: colors,
 			borderWidth: 2,
-			borderColor: '#fff'
+			borderColor: theme.surface
 		};
 
 		if (chartType === 'bar') {
 			datasets = [{
 				...baseDataset,
-				backgroundColor: colors.map(color => color + '80'), // Add transparency
+				backgroundColor: colors.map(color => hexToRgba(color, 0.5)),
 				borderColor: colors,
 				borderWidth: 1
 			}];
@@ -530,126 +549,16 @@
 			datasets = [baseDataset];
 		}
 
-		// Get tooltip callbacks based on chart type
-		const tooltipCallbacks = chartType === 'bar' ? {
-			label: function(context) {
-				const label = context.dataset.label || context.label || '';
-				const value = formatNumber(context.parsed.y);
-				return label + ': ' + value;
-			}
-		} : {
-			label: function(context) {
-				const label = context.label || '';
-				const value = formatNumber(context.parsed);
-				const total = context.dataset.data.reduce((a, b) => a + b, 0);
-				const percentage = ((context.parsed / total) * 100).toFixed(1);
-				return label + ': ' + value + ' (' + percentage + '%)';
-			}
-		};
+		const options = getChartOptions(chartType, theme);
+		options.plugins.tooltip.callbacks = getCategoryTooltipCallbacks(chartType);
 
-		devicesChart = new Chart(ctx, {
+		categoryCharts[chartName] = new Chart(ctx, {
 			type: chartType,
 			data: {
-				labels: devicesData.labels || [],
+				labels: data.labels || [],
 				datasets: datasets
 			},
-			options: {
-				...getChartOptions(chartType),
-				plugins: {
-					...getChartOptions(chartType).plugins,
-					tooltip: {
-						...getChartOptions(chartType).plugins.tooltip,
-						callbacks: tooltipCallbacks
-					}
-				}
-			}
-		});
-	}
-
-	/**
-	 * Render operating systems pie chart.
-	 *
-	 * @param {Object} osData OS data with labels and values.
-	 */
-	/**
-	 * Render operating systems chart.
-	 *
-	 * @param {Object} osData OS data with labels and values.
-	 * @param {string} chartType The chart type to render.
-	 */
-	function renderOsChart(osData, chartType = 'doughnut') {
-		const ctx = document.getElementById('ga4-os-chart');
-		if (!ctx) return;
-
-		// Destroy existing chart.
-		if (osChart) {
-			osChart.destroy();
-		}
-
-		// Color palette for OS.
-		const colors = [
-			'#0073aa',
-			'#00a0d2',
-			'#72aee6',
-			'#135e96',
-			'#f0f0f1',
-			'#50575e',
-			'#d63638'
-		];
-
-		// Prepare datasets based on chart type.
-		let datasets = [];
-		const baseDataset = {
-			data: osData.values || [],
-			backgroundColor: colors,
-			borderWidth: 2,
-			borderColor: '#fff'
-		};
-
-		if (chartType === 'bar') {
-			datasets = [{
-				...baseDataset,
-				backgroundColor: colors.map(color => color + '80'), // Add transparency
-				borderColor: colors,
-				borderWidth: 1
-			}];
-		} else {
-			datasets = [baseDataset];
-		}
-
-		// Get tooltip callbacks based on chart type
-		const tooltipCallbacks = chartType === 'bar' ? {
-			label: function(context) {
-				const label = context.dataset.label || context.label || '';
-				const value = formatNumber(context.parsed.y);
-				return label + ': ' + value;
-			}
-		} : {
-			label: function(context) {
-				const label = context.label || '';
-				const value = formatNumber(context.parsed);
-				const total = context.dataset.data.reduce((a, b) => a + b, 0);
-				const percentage = ((context.parsed / total) * 100).toFixed(1);
-				return label + ': ' + value + ' (' + percentage + '%)';
-			}
-		};
-
-		osChart = new Chart(ctx, {
-			type: chartType,
-			data: {
-				labels: osData.labels || [],
-				datasets: datasets
-			},
-			options: {
-				...getChartOptions(chartType),
-				plugins: {
-					...getChartOptions(chartType).plugins,
-					tooltip: {
-						...getChartOptions(chartType).plugins.tooltip,
-						callbacks: tooltipCallbacks
-					}
-				}
-			}
+			options: options
 		});
 	}
 
@@ -806,7 +715,7 @@
 	}
 
 	// Initialize when DOM is ready.
-	$(document).ready(function() {
+	$(function() {
 		if ($('.ga4-widget-container').length) {
 			initWidget();
 		}

@@ -5,6 +5,62 @@
  * @since 1.0.0
  */
 
+/*
+ * Theme tokens — light defaults, declared on the plugin's own container
+ * (never :root); see docs/admin-theme-compat.md. Under WP Admin Pro dark
+ * mode (body.wapc-dark) the tokens re-seed from the active --wapc-c-*
+ * palette, with hard dark fallbacks so the block is inert everywhere else.
+ * analytics-view.js reads the --ga4-chart-* tokens off this container at
+ * chart render, so the Chart.js canvases follow the same theme.
+ * Both chart palettes are colorblind-validated (adjacent-pair CVD and
+ * normal-vision separation plus surface contrast) — keep the slot order.
+ */
+.ga4-widget-container {
+	--ga4-surface: #fff;
+	--ga4-surface-alt: #f0f0f1;
+	--ga4-border: #e5e5e5;
+	--ga4-border-soft: #ddd;
+	--ga4-text: #1e293b;
+	--ga4-text-muted: #64748b;
+	--ga4-accent: var(--wp-admin-theme-color, #2271b1);
+	--ga4-row-hover: #f0f9ff;
+	--ga4-chart-accent: var(--wp-admin-theme-color, #2271b1);
+	--ga4-chart-border: #fff;
+	--ga4-chart-grid: rgba(0, 0, 0, 0.05);
+	--ga4-chart-text: #646970;
+	--ga4-chart-tooltip-bg: rgba(0, 0, 0, 0.8);
+	--ga4-chart-1: #2271b1;
+	--ga4-chart-2: #eb6834;
+	--ga4-chart-3: #1baf7a;
+	--ga4-chart-4: #eda100;
+	--ga4-chart-5: #e87ba4;
+	--ga4-chart-6: #008300;
+	--ga4-chart-7: #4a3aa7;
+}
+
+body.wapc-dark .ga4-widget-container {
+	--ga4-surface: var(--wapc-c-content-bg-color, #1f2428);
+	--ga4-surface-alt: var(--wapc-c-secondary-surface-color, #2c3338);
+	--ga4-border: var(--wapc-c-form-border-color, #3c434a);
+	--ga4-border-soft: var(--wapc-c-form-border-color, #3c434a);
+	--ga4-text: var(--wapc-c-heading-color, #e2e4e7);
+	--ga4-text-muted: var(--wapc-c-post-list-meta-color, #a7aaad);
+	--ga4-accent: var(--wapc-c-link-color, #4f94d4);
+	--ga4-row-hover: var(--wapc-c-table-row-hover-color, rgba(255, 255, 255, 0.06));
+	--ga4-chart-accent: var(--wapc-c-link-color, #4f94d4);
+	--ga4-chart-border: var(--wapc-c-content-bg-color, #1f2428);
+	--ga4-chart-grid: rgba(255, 255, 255, 0.08);
+	--ga4-chart-text: var(--wapc-c-body-text-color, #bbc8d4);
+	--ga4-chart-tooltip-bg: rgba(0, 0, 0, 0.85);
+	--ga4-chart-1: #3987e5;
+	--ga4-chart-2: #d95926;
+	--ga4-chart-3: #199e70;
+	--ga4-chart-4: #c98500;
+	--ga4-chart-5: #d55181;
+	--ga4-chart-6: #008300;
+	--ga4-chart-7: #9085e9;
+}
+
 /* Dashboard Customizations */
 body.index-php #beardo_ga4_analytics_widget .postbox-header {
 	display: none !important;
@@ -43,7 +99,7 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 	padding: 10px 15px;
 	margin: 2px;
 	background: transparent;
-	border-bottom: 1px solid #e5e5e5;
+	border-bottom: 1px solid var(--ga4-border);
 	flex-wrap: wrap;
 	gap: 10px;
 }
@@ -55,15 +111,15 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 
 .ga4-date-select {
 	padding: 5px 10px;
-	border: 1px solid #ddd;
+	border: 1px solid var(--ga4-border-soft);
 	border-radius: 3px;
-	background: #fff;
+	background: var(--ga4-surface);
 	min-width: 150px;
 }
 
 .ga4-last-updated {
 	font-size: 12px;
-	color: #666;
+	color: var(--ga4-text-muted);
 }
 
 /* Loading State */
@@ -90,8 +146,8 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 	display: flex;
 	align-items: center;
 	padding: 20px;
-	background: #fff;
-	border: 1px solid #e5e5e5;
+	background: var(--ga4-surface);
+	border: 1px solid var(--ga4-border);
 	border-radius: 6px;
 	transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -107,11 +163,11 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 	justify-content: center;
 	width: 50px;
 	height: 50px;
-	background: #0073aa;
+	background: var(--ga4-accent);
 	border-radius: 50%;
 	margin-right: 15px;
 	flex-shrink: 0;
-	color: #fff;
+	color: var(--ga4-chart-border);
 }
 
 .ga4-card-icon .ga4-icon {
@@ -127,14 +183,14 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 .ga4-card-value {
 	font-size: 24px;
 	font-weight: 700;
-	color: #1e293b;
+	color: var(--ga4-text);
 	line-height: 1.2;
 	margin-bottom: 4px;
 }
 
 .ga4-card-label {
 	font-size: 13px;
-	color: #64748b;
+	color: var(--ga4-text-muted);
 	font-weight: 500;
 	text-transform: uppercase;
 	letter-spacing: 0.5px;
@@ -154,8 +210,8 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 }
 
 .ga4-chart-box {
-	background: #fff;
-	border: 1px solid #e5e5e5;
+	background: var(--ga4-surface);
+	border: 1px solid var(--ga4-border);
 	border-radius: 6px;
 	padding: 20px;
 	min-width: 0;
@@ -169,7 +225,7 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 	margin: 0 0 15px;
 	font-size: 16px;
 	font-weight: 600;
-	color: #1e293b;
+	color: var(--ga4-text);
 }
 
 .ga4-chart-header {
@@ -185,7 +241,7 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 	margin: 0;
 	font-size: 16px;
 	font-weight: 600;
-	color: #1e293b;
+	color: var(--ga4-text);
 }
 
 .ga4-chart-controls {
@@ -193,7 +249,7 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 	align-items: center;
 	gap: 8px;
 	font-size: 12px;
-	color: #666;
+	color: var(--ga4-text-muted);
 }
 
 .ga4-chart-controls label {
@@ -203,17 +259,17 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 
 .ga4-chart-type-select {
 	padding: 4px 8px;
-	border: 1px solid #ddd;
+	border: 1px solid var(--ga4-border-soft);
 	border-radius: 4px;
-	background: #fff;
+	background: var(--ga4-surface);
 	font-size: 12px;
 	min-width: 80px;
 }
 
 .ga4-chart-type-select:focus {
 	outline: none;
-	border-color: #0073aa;
-	box-shadow: 0 0 0 1px #0073aa;
+	border-color: var(--ga4-accent);
+	box-shadow: 0 0 0 1px var(--ga4-accent);
 }
 
 .ga4-chart-box canvas {
@@ -231,21 +287,21 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 .ga4-pages-table thead th {
 	text-align: left;
 	padding: 10px;
-	border-bottom: 2px solid #ddd;
+	border-bottom: 2px solid var(--ga4-border-soft);
 	font-weight: 600;
-	color: #1e293b;
+	color: var(--ga4-text);
 	font-size: 13px;
 	text-transform: uppercase;
 	letter-spacing: 0.5px;
 }
 
 .ga4-pages-table tbody tr {
-	border-bottom: 1px solid #e5e5e5;
+	border-bottom: 1px solid var(--ga4-border);
 	transition: background-color 0.2s ease;
 }
 
 .ga4-pages-table tbody tr:hover {
-	background-color: #f0f9ff;
+	background-color: var(--ga4-row-hover);
 }
 
 .ga4-pages-table td {
@@ -253,12 +309,12 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 }
 
 .ga4-page-title strong {
-	color: #1e293b;
+	color: var(--ga4-text);
 	font-size: 14px;
 }
 
 .ga4-page-path {
-	color: #64748b;
+	color: var(--ga4-text-muted);
 	font-size: 12px;
 	display: block;
 	margin-top: 2px;
@@ -271,22 +327,22 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 .ga4-page-views {
 	text-align: right;
 	font-weight: 600;
-	color: #0073aa;
+	color: var(--ga4-accent);
 	font-size: 15px;
 }
 
 .ga4-no-data {
 	text-align: center;
 	padding: 30px;
-	color: #666;
+	color: var(--ga4-text-muted);
 	font-style: italic;
 }
 
 /* Error Notices */
 .ga4-errors {
 	padding: 15px;
-	background: #fff;
-	border-top: 1px solid #e5e5e5;
+	background: var(--ga4-surface);
+	border-top: 1px solid var(--ga4-border);
 }
 
 .ga4-error-notice {
@@ -355,15 +411,15 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 /* High Contrast Mode (Accessibility) */
 @media (prefers-contrast: high) {
 	.ga4-card {
-		border: 2px solid #000;
+		border: 2px solid currentColor;
 	}
 
 	.ga4-card-icon {
-		border: 2px solid #000;
+		border: 2px solid currentColor;
 	}
 
 	.ga4-chart-box {
-		border: 2px solid #000;
+		border: 2px solid currentColor;
 	}
 }
 
@@ -379,7 +435,10 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 	}
 }
 
-/* Light theme forced - dark mode disabled */
+/*
+ * Theming lives in the --ga4-* token layer above; the plugin no longer
+ * forces a light theme. Background and approach: docs/admin-theme-compat.md.
+ */
 
 /* Spinner Animation */
 @keyframes spin {
@@ -398,7 +457,7 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 /* Focus Styles (Accessibility) */
 .ga4-date-select:focus,
 .ga4-dismiss-error:focus {
-	outline: 2px solid #0073aa;
+	outline: 2px solid var(--ga4-accent);
 	outline-offset: 2px;
 }
 

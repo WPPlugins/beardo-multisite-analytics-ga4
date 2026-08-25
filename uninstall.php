@@ -31,6 +31,7 @@ const BEARDO_GA4_OWNED_GLOBAL_OPTION_NAMES = array(
 	'beardo_ga4_network_error_emails',
 	'beardo_ga4_network_properties',
 	'beardo_ga4_network_properties_last_sync',
+	'beardo_ga4_properties_last_error',
 	'beardo_ga4_property_web_domains',
 	'beardo_ga4_network_access_token',
 	'beardo_ga4_network_refresh_token',

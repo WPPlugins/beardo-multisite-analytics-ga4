@@ -3,9 +3,9 @@ Contributors: beardotools
 Donate link: https://beardo.tools/donate/
 Tags: google analytics, GA4, analytics dashboard, multisite, analytics
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.7.2
+Stable tag: 1.7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,23 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 
 == Changelog ==
 
+= 1.7.4 =
+* New: Dark mode support. The settings, instructions, and analytics screens now draw their colors from a plugin-owned CSS custom property layer (`--ga4-*`) with light defaults, so a dark admin theme can re-color the entire plugin by overriding tokens. In stock WordPress admin nothing changes visually.
+* New: Charts are theme-aware. Chart.js now reads its colors from the same token layer at every render, so graph text, gridlines, and series colors follow the active theme instead of being locked to hardcoded values.
+* Improvement: The chart series palette was replaced with a 7-color colorblind-validated palette anchored to the WordPress admin blue, readable in both light and dark modes. The previous palette used a legacy blue that matched no current WordPress color scheme.
+* Improvement: Status badges on the settings screens now use colors derived from the WordPress admin palette rather than unrelated Bootstrap alert colors.
+* Maintenance: Consolidated three duplicate category-chart renderers into one, and moved the remaining inline styles on the settings page into stylesheet classes.
+
+= 1.7.3 =
+* New: Property sync failures are no longer silent. If listing your GA4 properties fails (e.g. the Google Analytics Admin API is disabled, missing permissions, expired connection, or rate limiting), the settings screens now show an actionable error notice explaining exactly what to fix — including a direct link to enable the Admin API when that is the cause. The stored error is cleared automatically on the next successful sync.
+* New: The Re-sync button is now also available on single-site installs (in the Dashboard Property box), so single-site users can refresh their property list without reconnecting.
+* Improvement: The empty property list now distinguishes "not synced yet" from "synced, but this Google account has no GA4 properties", with guidance for each case.
+* Docs: Updated the Instructions tab for Google's current Cloud Console — the "OAuth consent screen" is now "Google Auth Platform", with new setup steps (test users for apps in Testing mode, client secret shown only at creation) and two new troubleshooting entries ("Access blocked" and refresh tokens expiring after 7 days in Testing mode).
+* Compatibility: Tested up to WordPress 7.1. Internal admin screen detection now uses the page hooks WordPress itself returns at menu registration (instead of hardcoded screen IDs), and deprecated patterns were removed for forward compatibility.
+* Fix: The security headers (Content-Security-Policy and friends) on the plugin's admin screens were silently never sent — they were attached to a hook that fires before WordPress identifies the current screen. They are now sent reliably on exactly the plugin's own screens.
+* Fix: The admin Content-Security-Policy now allows data: fonts, which admin icon-font CSS relies on (previously it would have blocked them once the headers actually applied).
+* Maintenance: Regenerated the translation template (.pot); it was stale and covered only about a third of the plugin's translatable strings.
+
 = 1.7.2 =
 * Fix: The "Clear Cache" button on single-site installs did nothing — its click handler was only bound to the multisite button's element id. Both buttons are now handled.
 * New: Dashboard reports now exclude GA4 ghost/referral spam (fake hits sent with a foreign or blank hostname, e.g. "trafficheap.cc") by restricting every report to each GA4 property's real hostnames. Those hostnames are fetched automatically from the property's GA4 data streams (so it works on single-site and domain-mapped installs); if they can't be determined, reports are left unfiltered rather than blanked. Overridable via the `beardo_ga4_report_hostnames` and `beardo_ga4_enable_report_hostname_filter` filters.
@@ -259,6 +276,12 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 * Mobile responsive design
 
 == Upgrade Notice ==
+
+= 1.7.4 =
+Feature release: adds dark mode support across all plugin screens and makes charts theme-aware, with a new colorblind-validated chart palette. Stock WordPress admin looks unchanged. Safe to update; no action required.
+
+= 1.7.3 =
+Property sync errors are now surfaced with actionable guidance, the Re-sync button is available on single-site installs, and the plugin is tested up to WordPress 7.1. Safe to update; no action required.
 
 = 1.7.2 =
 Maintenance release: fixes the single-site Clear Cache button and excludes GA4 referral/ghost spam from dashboard reports. Safe to update; no action required.

@@ -27,6 +27,15 @@ class Beardo_GA4_Admin {
 	private const ADMIN_CSS_PATH = 'css/admin.css';
 
 	/**
+	 * Hardcoded Google console page for enabling the Analytics Admin API.
+	 *
+	 * Deliberately static — never taken from an API response body.
+	 *
+	 * @var string
+	 */
+	private const ADMIN_API_LIBRARY_URL = 'https://console.cloud.google.com/apis/library/analyticsadmin.googleapis.com';
+
+	/**
 	 * API instance.
 	 *
 	 * @var Beardo_GA4_API
@@ -46,6 +55,18 @@ class Beardo_GA4_Admin {
 	 * @var Beardo_GA4_Error_Handler
 	 */
 	private $error_handler;
+
+	/**
+	 * Page hooks returned by add_*_page() at menu registration time.
+	 *
+	 * Consumed by the shared admin screen gate (security headers, icon
+	 * sprite) so it compares against the exact hooks core handed back
+	 * instead of hardcoded generated screen IDs.
+	 *
+	 * @since 1.7.3
+	 * @var string[]
+	 */
+	private $page_hooks = array();
 
 	/**
 	 * Constructor.
@@ -236,7 +257,7 @@ class Beardo_GA4_Admin {
 			case 'oauth_failed':
 				$title   = __( 'GA4 authentication failed', 'beardo-multisite-analytics-ga4' );
 				$message = __( 'Google returned an error while exchanging the authorization code for tokens.', 'beardo-multisite-analytics-ga4' );
-				$steps[] = __( 'If this is a new setup, verify the OAuth consent screen is configured and published.', 'beardo-multisite-analytics-ga4' );
+				$steps[] = __( 'If this is a new setup, verify the app is configured under Google Auth Platform and that your account is added as a test user (or the app is published).', 'beardo-multisite-analytics-ga4' );
 				break;
 			case 'oauth_missing_code':
 				$title   = __( 'GA4 authentication incomplete', 'beardo-multisite-analytics-ga4' );
@@ -342,13 +363,15 @@ class Beardo_GA4_Admin {
 	 * @since 1.0.0
 	 */
 	public function add_network_admin_menu() {
-		add_submenu_page(
-			'settings.php',
-			__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
-			__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
-			'manage_network',
-			'beardo-ga4-network-settings',
-			array( $this, 'render_network_settings_page' )
+		$this->remember_page_hook(
+			add_submenu_page(
+				'settings.php',
+				__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
+				__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
+				'manage_network',
+				'beardo-ga4-network-settings',
+				array( $this, 'render_network_settings_page' )
+			)
 		);
 	}
 
@@ -358,21 +381,51 @@ class Beardo_GA4_Admin {
 	 * @since 1.0.0
 	 */
 	public function add_subsite_admin_menu() {
-		add_options_page(
-			__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
-			__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
-			'manage_options',
-			'beardo-ga4-settings',
-			array( $this, 'render_subsite_settings_page' )
+		$this->remember_page_hook(
+			add_options_page(
+				__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
+				__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
+				'manage_options',
+				'beardo-ga4-settings',
+				array( $this, 'render_subsite_settings_page' )
+			)
 		);
 
-		add_dashboard_page(
-			__( 'GA4 Analytics Dashboard', 'beardo-multisite-analytics-ga4' ),
-			__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
-			'read',
-			'beardo-ga4-dashboard-analytics',
-			array( $this, 'render_dashboard_analytics_page' )
+		$this->remember_page_hook(
+			add_dashboard_page(
+				__( 'GA4 Analytics Dashboard', 'beardo-multisite-analytics-ga4' ),
+				__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
+				'read',
+				'beardo-ga4-dashboard-analytics',
+				array( $this, 'render_dashboard_analytics_page' )
+			)
 		);
+	}
+
+	/**
+	 * Record a page hook returned by an add_*_page() registration.
+	 *
+	 * Core returns false when the current user lacks the page capability;
+	 * those registrations are skipped, matching the screens that can render.
+	 *
+	 * @since 1.7.3
+	 * @param string|false $page_hook Page hook, or false when not registered.
+	 * @return void
+	 */
+	private function remember_page_hook( $page_hook ) {
+		if ( is_string( $page_hook ) && '' !== $page_hook ) {
+			$this->page_hooks[] = $page_hook;
+		}
+	}
+
+	/**
+	 * Get the page hooks captured at menu registration time.
+	 *
+	 * @since 1.7.3
+	 * @return string[]
+	 */
+	public function get_page_hooks() {
+		return $this->page_hooks;
 	}
 
 	/**
@@ -1119,10 +1172,7 @@ class Beardo_GA4_Admin {
 				<h2 style="display:flex; align-items:center; justify-content:space-between; gap: 10px;">
 					<span><?php echo esc_html__( 'Available GA4 Properties', 'beardo-multisite-analytics-ga4' ); ?></span>
 					<span style="display:inline-flex; align-items:center; gap: 6px;">
-						<button type="button" id="ga4-resync-properties" class="button button-small">
-							<span class="dashicons dashicons-update"></span>
-							<?php echo esc_html__( 'Re-sync', 'beardo-multisite-analytics-ga4' ); ?>
-						</button>
+						<?php $this->render_resync_button(); ?>
 						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block; margin: 0;">
 							<?php wp_nonce_field( 'beardo_ga4_export_properties_csv' ); ?>
 							<input type="hidden" name="action" value="beardo_ga4_export_properties_csv">
@@ -1156,6 +1206,8 @@ class Beardo_GA4_Admin {
 					}
 					?>
 				</p>
+
+				<?php $this->render_properties_error_notice(); ?>
 
 				<?php
 				$table = new Beardo_GA4_Properties_List_Table( $properties, $property_domains );
@@ -1617,48 +1669,164 @@ class Beardo_GA4_Admin {
 		}
 		?>
 		<div class="ga4-properties-box" style="margin-top: 20px;">
-			<h2><?php echo esc_html__( 'Dashboard Property', 'beardo-multisite-analytics-ga4' ); ?></h2>
+			<h2 style="display:flex; align-items:center; justify-content:space-between; gap: 10px;">
+				<span><?php echo esc_html__( 'Dashboard Property', 'beardo-multisite-analytics-ga4' ); ?></span>
+				<?php if ( $is_authenticated ) : ?>
+					<span style="display:inline-flex; align-items:center; gap: 6px;">
+						<?php $this->render_resync_button(); ?>
+					</span>
+				<?php endif; ?>
+			</h2>
 			<?php if ( ! $is_authenticated ) : ?>
 				<p><?php echo esc_html__( 'Authenticate first to load available properties, then select one for your dashboard.', 'beardo-multisite-analytics-ga4' ); ?></p>
-			<?php elseif ( empty( $properties ) ) : ?>
-				<p><?php echo esc_html__( 'No GA4 properties found yet. Click “Re-sync” above to load them.', 'beardo-multisite-analytics-ga4' ); ?></p>
 			<?php else : ?>
-				<form method="post" action="">
-					<?php wp_nonce_field( 'beardo_ga4_settings', 'beardo_ga4_settings_nonce' ); ?>
-					<table class="form-table">
-						<thead class="screen-reader-text">
-							<tr><th scope="col"><?php echo esc_html__( 'Setting', 'beardo-multisite-analytics-ga4' ); ?></th><th scope="col"><?php echo esc_html__( 'Value', 'beardo-multisite-analytics-ga4' ); ?></th></tr>
-						</thead>
-						<tbody>
-							<tr>
-								<th scope="row"><label for="beardo_ga4_property_id"><?php echo esc_html__( 'Select GA4 Property', 'beardo-multisite-analytics-ga4' ); ?></label></th>
-								<td>
-									<select id="beardo_ga4_property_id" name="beardo_ga4_property_id" class="regular-text">
-										<option value=""><?php echo esc_html__( '-- Select Property --', 'beardo-multisite-analytics-ga4' ); ?></option>
-										<?php foreach ( $properties as $property ) : ?>
-											<option value="<?php echo esc_attr( $property['id'] ); ?>" <?php selected( $current_property, $property['id'] ); ?>><?php echo esc_html( $property['name'] . ' (' . $property['id'] . ')' ); ?></option>
-										<?php endforeach; ?>
-									</select>
-									<p class="description"><?php echo esc_html__( 'This property will be used for the analytics page.', 'beardo-multisite-analytics-ga4' ); ?></p>
-								</td>
-							</tr>
-							<?php if ( ! empty( $current_property ) && ! empty( $cache_stats ) ) : ?>
-							<tr>
-								<th scope="row"><?php echo esc_html__( 'Cache Status', 'beardo-multisite-analytics-ga4' ); ?></th>
-								<td>
-									<p><strong><?php echo esc_html__( 'Last Sync:', 'beardo-multisite-analytics-ga4' ); ?></strong> <?php echo esc_html( $cache_stats['last_sync_formatted'] ); ?></p>
-									<p><strong><?php echo esc_html__( 'Cached Items:', 'beardo-multisite-analytics-ga4' ); ?></strong> <?php echo esc_html( $cache_stats['cached_items'] ); ?></p>
-									<p><button type="button" id="ga4-clear-cache" class="button"><?php echo esc_html__( 'Clear Cache', 'beardo-multisite-analytics-ga4' ); ?></button></p>
-								</td>
-							</tr>
-							<?php endif; ?>
-						</tbody>
-					</table>
-					<?php submit_button( __( 'Save Property', 'beardo-multisite-analytics-ga4' ) ); ?>
-				</form>
+				<?php $this->render_properties_error_notice(); ?>
+				<?php if ( empty( $properties ) ) : ?>
+					<?php $this->render_empty_properties_state(); ?>
+				<?php else : ?>
+					<?php $this->render_single_site_property_form( $properties, $current_property, $cache_stats ); ?>
+				<?php endif; ?>
 			<?php endif; ?>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Render the single-site dashboard property selection form.
+	 *
+	 * @since 1.7.3
+	 * @param array  $properties       Cached properties list.
+	 * @param string $current_property Currently selected property ID.
+	 * @param array  $cache_stats      Cache stats for the current blog.
+	 */
+	private function render_single_site_property_form( $properties, $current_property, $cache_stats ) {
+		?>
+		<form method="post" action="">
+			<?php wp_nonce_field( 'beardo_ga4_settings', 'beardo_ga4_settings_nonce' ); ?>
+			<table class="form-table">
+				<thead class="screen-reader-text">
+					<tr><th scope="col"><?php echo esc_html__( 'Setting', 'beardo-multisite-analytics-ga4' ); ?></th><th scope="col"><?php echo esc_html__( 'Value', 'beardo-multisite-analytics-ga4' ); ?></th></tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row"><label for="beardo_ga4_property_id"><?php echo esc_html__( 'Select GA4 Property', 'beardo-multisite-analytics-ga4' ); ?></label></th>
+						<td>
+							<select id="beardo_ga4_property_id" name="beardo_ga4_property_id" class="regular-text">
+								<option value=""><?php echo esc_html__( '-- Select Property --', 'beardo-multisite-analytics-ga4' ); ?></option>
+								<?php foreach ( $properties as $property ) : ?>
+									<option value="<?php echo esc_attr( $property['id'] ); ?>" <?php selected( $current_property, $property['id'] ); ?>><?php echo esc_html( $property['name'] . ' (' . $property['id'] . ')' ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<p class="description"><?php echo esc_html__( 'This property will be used for the analytics page.', 'beardo-multisite-analytics-ga4' ); ?></p>
+						</td>
+					</tr>
+					<?php if ( ! empty( $current_property ) && ! empty( $cache_stats ) ) : ?>
+					<tr>
+						<th scope="row"><?php echo esc_html__( 'Cache Status', 'beardo-multisite-analytics-ga4' ); ?></th>
+						<td>
+							<p><strong><?php echo esc_html__( 'Last Sync:', 'beardo-multisite-analytics-ga4' ); ?></strong> <?php echo esc_html( $cache_stats['last_sync_formatted'] ); ?></p>
+							<p><strong><?php echo esc_html__( 'Cached Items:', 'beardo-multisite-analytics-ga4' ); ?></strong> <?php echo esc_html( $cache_stats['cached_items'] ); ?></p>
+							<p><button type="button" id="ga4-clear-cache" class="button"><?php echo esc_html__( 'Clear Cache', 'beardo-multisite-analytics-ga4' ); ?></button></p>
+						</td>
+					</tr>
+					<?php endif; ?>
+				</tbody>
+			</table>
+			<?php submit_button( __( 'Save Property', 'beardo-multisite-analytics-ga4' ) ); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Render the shared property re-sync button.
+	 *
+	 * Used by the network Properties tab and the single-site Dashboard
+	 * Property box; admin-settings.js binds it by ID on both screens.
+	 *
+	 * @since 1.7.3
+	 */
+	private function render_resync_button() {
+		?>
+		<button type="button" id="ga4-resync-properties" class="button button-small">
+			<span class="dashicons dashicons-update"></span>
+			<?php echo esc_html__( 'Re-sync', 'beardo-multisite-analytics-ga4' ); ?>
+		</button>
+		<?php
+	}
+
+	/**
+	 * Render the persisted property sync failure as an inline notice.
+	 *
+	 * @since 1.7.3
+	 * @return bool Whether a notice was rendered.
+	 */
+	private function render_properties_error_notice() {
+		$last_error = Beardo_GA4_Options::get_global( Beardo_GA4_API::PROPERTIES_LAST_ERROR_OPTION, array() );
+		$reason     = is_array( $last_error ) && isset( $last_error['reason'] ) ? (string) $last_error['reason'] : '';
+
+		if ( '' === $reason ) {
+			return false;
+		}
+
+		$google_message = isset( $last_error['message'] ) ? (string) $last_error['message'] : '';
+		?>
+		<div class="notice notice-error inline">
+			<p>
+				<?php echo esc_html( $this->get_properties_error_message( $reason, $google_message ) ); ?>
+				<?php if ( 'service_disabled' === $reason ) : ?>
+					<a href="<?php echo esc_url( self::ADMIN_API_LIBRARY_URL ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php echo esc_html__( 'Open the Google API Library', 'beardo-multisite-analytics-ga4' ); ?>
+					</a>
+				<?php endif; ?>
+			</p>
+		</div>
+		<?php
+		return true;
+	}
+
+	/**
+	 * Map a property sync failure reason to an actionable message.
+	 *
+	 * @since 1.7.3
+	 * @param string $reason         Reason slug persisted by the API layer.
+	 * @param string $google_message Sanitized message from Google, may be empty.
+	 * @return string
+	 */
+	private function get_properties_error_message( $reason, $google_message ) {
+		$messages = array(
+			'service_disabled'   => __( 'The last property sync failed: the Google Analytics Admin API is not enabled for the connected Google Cloud project. Enable it, then click "Re-sync".', 'beardo-multisite-analytics-ga4' ),
+			'insufficient_scope' => __( 'The last property sync failed: the Google connection is missing the required Analytics permission. Disconnect, then reconnect and approve all requested permissions.', 'beardo-multisite-analytics-ga4' ),
+			'rate_limited'       => __( 'The last property sync failed: Google temporarily limited API requests. Wait a few minutes, then click "Re-sync".', 'beardo-multisite-analytics-ga4' ),
+			'auth_expired'       => __( 'The last property sync failed: the Google connection is no longer valid. Disconnect, then reconnect.', 'beardo-multisite-analytics-ga4' ),
+		);
+
+		if ( isset( $messages[ $reason ] ) ) {
+			return $messages[ $reason ];
+		}
+
+		/* translators: %s: error detail returned by Google. */
+		$fallback = __( 'The last property sync failed: %s — If this keeps happening, enable logging in Settings for full details.', 'beardo-multisite-analytics-ga4' );
+		if ( '' === $google_message ) {
+			$google_message = __( 'unknown error', 'beardo-multisite-analytics-ga4' );
+		}
+
+		return sprintf( $fallback, $google_message );
+	}
+
+	/**
+	 * Render the empty-state text for the property list when no sync error is stored.
+	 *
+	 * @since 1.7.3
+	 */
+	private function render_empty_properties_state() {
+		$last_sync = (int) Beardo_GA4_Options::get_global( 'beardo_ga4_network_properties_last_sync', 0 );
+
+		if ( $last_sync > 0 ) {
+			echo '<p>' . esc_html__( 'Connected to Google, but no GA4 properties were found for this account. Check the Google account you connected with, then click "Re-sync".', 'beardo-multisite-analytics-ga4' ) . '</p>';
+			return;
+		}
+
+		echo '<p>' . esc_html__( 'Properties have not been synced yet. Click "Re-sync" to load them.', 'beardo-multisite-analytics-ga4' ) . '</p>';
 	}
 
 	/**
@@ -1794,7 +1962,6 @@ class Beardo_GA4_Admin {
 					'connectionSuccess' => __( 'Connection successful!', 'beardo-multisite-analytics-ga4' ),
 					'connectionFailed'  => __( 'Connection failed: ', 'beardo-multisite-analytics-ga4' ),
 					'disconnectConfirm' => $disconnect_confirm,
-					'resyncFailed'      => __( 'Failed to sync properties: ', 'beardo-multisite-analytics-ga4' ),
 					'clearing'          => __( 'Clearing...', 'beardo-multisite-analytics-ga4' ),
 					'clearCache'        => __( 'Clear Cache', 'beardo-multisite-analytics-ga4' ),
 					'cacheCleared'      => __( 'Cache cleared successfully!', 'beardo-multisite-analytics-ga4' ),
@@ -1834,35 +2001,35 @@ class Beardo_GA4_Admin {
 							<li><em><?php echo esc_html__( 'Both APIs are required: Data API for analytics data, Admin API for property listing', 'beardo-multisite-analytics-ga4' ); ?></em></li>
 						</ul>
 					</li>
-					<li><strong><?php echo esc_html__( 'Configure OAuth Consent Screen', 'beardo-multisite-analytics-ga4' ); ?></strong>
+					<li><strong><?php echo esc_html__( 'Configure Google Auth Platform (formerly "OAuth consent screen")', 'beardo-multisite-analytics-ga4' ); ?></strong>
 						<ul>
-							<li><?php echo esc_html__( 'Go to', 'beardo-multisite-analytics-ga4' ); ?> <a href="https://console.cloud.google.com/apis/credentials/consent" target="_blank">OAuth consent screen</a></li>
-							<li><?php echo esc_html__( 'Choose "Internal" (for Google Workspace) or "External"', 'beardo-multisite-analytics-ga4' ); ?></li>
-							<li><?php echo esc_html__( 'Fill in App name, User support email, and Developer contact', 'beardo-multisite-analytics-ga4' ); ?></li>
-							<li><?php echo esc_html__( 'Save and Continue', 'beardo-multisite-analytics-ga4' ); ?></li>
+							<li><?php echo esc_html__( 'Go to', 'beardo-multisite-analytics-ga4' ); ?> <a href="https://console.cloud.google.com/auth/overview" target="_blank">Google Auth Platform</a></li>
+							<li><?php echo esc_html__( 'If this is a new project, click "Get started" and complete the wizard: App information (app name and support email), Audience, Contact information', 'beardo-multisite-analytics-ga4' ); ?></li>
+							<li><?php echo esc_html__( 'For Audience, choose "Internal" (Google Workspace organizations only) or "External"', 'beardo-multisite-analytics-ga4' ); ?></li>
+							<li><em><?php echo esc_html__( 'External apps start in "Testing" mode: open the Audience page and add your Google account under "Test users", or your sign-in will be blocked', 'beardo-multisite-analytics-ga4' ); ?></em></li>
 						</ul>
 					</li>
-					<li><strong><?php echo esc_html__( 'Create OAuth 2.0 Credentials', 'beardo-multisite-analytics-ga4' ); ?></strong>
+					<li><strong><?php echo esc_html__( 'Create an OAuth Client', 'beardo-multisite-analytics-ga4' ); ?></strong>
 						<ul>
-							<li><?php echo esc_html__( 'Go to', 'beardo-multisite-analytics-ga4' ); ?> <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Credentials</a></li>
-							<li><?php echo esc_html__( 'Click "CREATE CREDENTIALS" → "OAuth client ID"', 'beardo-multisite-analytics-ga4' ); ?></li>
+							<li><?php echo esc_html__( 'Go to', 'beardo-multisite-analytics-ga4' ); ?> <a href="https://console.cloud.google.com/auth/clients" target="_blank">Google Auth Platform → Clients</a></li>
+							<li><?php echo esc_html__( 'Click "Create client"', 'beardo-multisite-analytics-ga4' ); ?></li>
 							<li><?php echo esc_html__( 'Application type: Web application', 'beardo-multisite-analytics-ga4' ); ?></li>
 							<li><?php echo esc_html__( 'Name: Beardo Multisite Analytics for GA4', 'beardo-multisite-analytics-ga4' ); ?></li>
 							<li><?php echo esc_html__( 'Add Authorized redirect URI:', 'beardo-multisite-analytics-ga4' ); ?>
 								<?php $redirect_uri = $this->api->get_redirect_uri_for_console(); ?>
-								<div id="ga4-redirect-uri" style="background: #f0f0f1; padding: 10px; margin: 10px 0; border-left: 4px solid #2271b1; word-break: break-all; font-family: monospace;">
+								<div id="ga4-redirect-uri" class="ga4-redirect-uri-box">
 									<?php echo esc_html( $redirect_uri ); ?>
 								</div>
-								<p style="margin: -4px 0 8px 0;">
+								<p class="ga4-redirect-uri-actions">
 									<button type="button" class="button button-small" id="ga4-copy-redirect-uri"><?php echo esc_html__( 'Copy Redirect URI', 'beardo-multisite-analytics-ga4' ); ?></button>
 								</p>
-								<p style="margin: 5px 0 0 0; color: #666; font-size: 13px;">
+								<p class="ga4-redirect-uri-note">
 									<strong><?php echo esc_html__( 'Important:', 'beardo-multisite-analytics-ga4' ); ?></strong>
 									<?php echo esc_html__( 'Must match exactly (including http/https). Uses WordPress standard admin-post.php routing.', 'beardo-multisite-analytics-ga4' ); ?>
 								</p>
 							</li>
-							<li><?php echo esc_html__( 'Click CREATE', 'beardo-multisite-analytics-ga4' ); ?></li>
-							<li><?php echo esc_html__( 'Copy the Client ID and Client Secret', 'beardo-multisite-analytics-ga4' ); ?></li>
+							<li><?php echo esc_html__( 'Click "Create"', 'beardo-multisite-analytics-ga4' ); ?></li>
+							<li><strong><?php echo esc_html__( 'Copy the Client ID and Client Secret immediately — Google shows the secret only once, at creation time. If you miss it, add a new secret to the client.', 'beardo-multisite-analytics-ga4' ); ?></strong></li>
 						</ul>
 					</li>
 					<li><strong><?php echo esc_html__( 'Configure Plugin', 'beardo-multisite-analytics-ga4' ); ?></strong>
@@ -1898,6 +2065,18 @@ class Beardo_GA4_Admin {
 							<td><strong><?php echo esc_html__( 'Access blocked: This app\'s request is invalid', 'beardo-multisite-analytics-ga4' ); ?></strong></td>
 							<td>
 								<?php echo esc_html__( 'The redirect URI in Google Cloud Console doesn\'t match. Make sure you copied the exact URI above (including http/https, with/without www).', 'beardo-multisite-analytics-ga4' ); ?>
+							</td>
+						</tr>
+						<tr>
+							<td><strong><?php echo esc_html__( 'Access blocked: app has not completed the Google verification process', 'beardo-multisite-analytics-ga4' ); ?></strong></td>
+							<td>
+								<?php echo esc_html__( 'Your app is in "Testing" mode and the Google account you signed in with is not a test user. Go to Google Auth Platform → Audience and add the account under "Test users", or publish the app.', 'beardo-multisite-analytics-ga4' ); ?>
+							</td>
+						</tr>
+						<tr>
+							<td><strong><?php echo esc_html__( 'Authentication stops working after ~7 days', 'beardo-multisite-analytics-ga4' ); ?></strong></td>
+							<td>
+								<?php echo esc_html__( 'External apps in "Testing" mode get refresh tokens that expire after 7 days. Go to Google Auth Platform → Audience and click "Publish app" for a long-lived connection, then re-authenticate.', 'beardo-multisite-analytics-ga4' ); ?>
 							</td>
 						</tr>
 						<tr>
@@ -1976,7 +2155,8 @@ class Beardo_GA4_Admin {
 					<li><a href="https://analytics.google.com/" target="_blank"><?php echo esc_html__( 'Google Analytics 4', 'beardo-multisite-analytics-ga4' ); ?></a></li>
 					<li><a href="https://developers.google.com/analytics/devguides/reporting/data/v1" target="_blank"><?php echo esc_html__( 'GA4 Data API Documentation', 'beardo-multisite-analytics-ga4' ); ?></a></li>
 					<li><a href="https://console.cloud.google.com/apis/library" target="_blank"><?php echo esc_html__( 'Enable APIs', 'beardo-multisite-analytics-ga4' ); ?></a></li>
-					<li><a href="https://console.cloud.google.com/apis/credentials" target="_blank"><?php echo esc_html__( 'Manage Credentials', 'beardo-multisite-analytics-ga4' ); ?></a></li>
+					<li><a href="https://console.cloud.google.com/auth/overview" target="_blank"><?php echo esc_html__( 'Google Auth Platform', 'beardo-multisite-analytics-ga4' ); ?></a></li>
+					<li><a href="https://console.cloud.google.com/auth/clients" target="_blank"><?php echo esc_html__( 'Manage OAuth Clients', 'beardo-multisite-analytics-ga4' ); ?></a></li>
 				</ul>
 			</div>
 

@@ -86,6 +86,20 @@ class Beardo_GA4_API {
 	const OAUTH_SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
 
 	/**
+	 * Option storing the most recent property sync failure.
+	 *
+	 * @var string
+	 */
+	const PROPERTIES_LAST_ERROR_OPTION = 'beardo_ga4_properties_last_error';
+
+	/**
+	 * Maximum stored length for a persisted sync error message.
+	 *
+	 * @var int
+	 */
+	private const PROPERTIES_ERROR_MESSAGE_MAX_LENGTH = 500;
+
+	/**
 	 * Error handler instance.
 	 *
 	 * @var Beardo_GA4_Error_Handler
@@ -446,12 +460,15 @@ class Beardo_GA4_API {
 					__( 'Unknown error fetching properties.', 'beardo-multisite-analytics-ga4' )
 				);
 
+				$reason = $this->classify_properties_error( $response, $response_code, $response_body );
+				$this->persist_properties_error( $reason, $error_message );
+
 				$this->error_handler->log_error(
 					'Failed to fetch properties: ' . $error_message,
 					'ERROR'
 				);
 
-				return is_wp_error( $response ) ? $response : new WP_Error( 'fetch_properties_failed', $error_message );
+				return is_wp_error( $response ) ? $response : new WP_Error( 'fetch_properties_failed', $error_message, array( 'reason' => $reason ) );
 			}
 
 			$account_summaries = isset( $response_body['accountSummaries'] ) && is_array( $response_body['accountSummaries'] )
@@ -497,6 +514,7 @@ class Beardo_GA4_API {
 		Beardo_GA4_Options::update_global( 'beardo_ga4_network_properties', $properties );
 		Beardo_GA4_Options::update_global( 'beardo_ga4_network_properties_last_sync', time() );
 		Beardo_GA4_Options::delete_global( 'beardo_ga4_property_web_domains' );
+		Beardo_GA4_Options::delete_global( self::PROPERTIES_LAST_ERROR_OPTION );
 
 		$this->error_handler->log_error(
 			sprintf( 'Successfully fetched %d properties', count( $properties ) ),
@@ -527,6 +545,100 @@ class Beardo_GA4_API {
 		}
 
 		return $property_id;
+	}
+
+	/**
+	 * Classify a failed property fetch into an actionable reason slug.
+	 *
+	 * Prefers the Google ErrorInfo `reason` detail, then falls back to the RPC
+	 * status string and HTTP code.
+	 *
+	 * @since 1.7.3
+	 * @param array|WP_Error $response      HTTP response or WP_Error.
+	 * @param int            $response_code HTTP status code.
+	 * @param array          $response_body Decoded response body.
+	 * @return string One of: transport_error, service_disabled, insufficient_scope, rate_limited, auth_expired, http_error.
+	 */
+	private function classify_properties_error( $response, $response_code, $response_body ) {
+		if ( is_wp_error( $response ) ) {
+			return 'transport_error';
+		}
+
+		$reason_map = array(
+			'SERVICE_DISABLED'                => 'service_disabled',
+			'ACCESS_TOKEN_SCOPE_INSUFFICIENT' => 'insufficient_scope',
+			'RATE_LIMIT_EXCEEDED'             => 'rate_limited',
+		);
+
+		$google_reason = $this->get_google_error_reason( $response_body );
+		$status        = $this->get_nested_array_value( $response_body, array( 'error', 'status' ) );
+		$status        = is_string( $status ) ? $status : '';
+
+		$reason = 'http_error';
+		if ( isset( $reason_map[ $google_reason ] ) ) {
+			$reason = $reason_map[ $google_reason ];
+		} elseif ( 'RESOURCE_EXHAUSTED' === $status || 429 === $response_code ) {
+			$reason = 'rate_limited';
+		} elseif ( 'UNAUTHENTICATED' === $status || 401 === $response_code ) {
+			$reason = 'auth_expired';
+		}
+
+		return $reason;
+	}
+
+	/**
+	 * Extract the first ErrorInfo reason string from a Google error body.
+	 *
+	 * @since 1.7.3
+	 * @param array $response_body Decoded response body.
+	 * @return string
+	 */
+	private function get_google_error_reason( $response_body ) {
+		$details = $this->get_nested_array_value( $response_body, array( 'error', 'details' ) );
+		$reason  = '';
+
+		if ( ! is_array( $details ) ) {
+			return $reason;
+		}
+
+		foreach ( $details as $detail ) {
+			if ( is_array( $detail ) && isset( $detail['reason'] ) && is_string( $detail['reason'] ) ) {
+				$reason = $detail['reason'];
+				break;
+			}
+		}
+
+		return $reason;
+	}
+
+	/**
+	 * Persist the most recent property sync failure for admin display.
+	 *
+	 * Stored unconditionally (not gated on the logging setting) so the settings
+	 * screens can explain an empty property list. Only a sanitized, capped
+	 * message is stored — never the response body.
+	 *
+	 * @since 1.7.3
+	 * @param string $reason        Reason slug from classify_properties_error().
+	 * @param string $error_message Extracted error message.
+	 * @return void
+	 */
+	private function persist_properties_error( $reason, $error_message ) {
+		// Strip newlines/control characters explicitly (log-safety, Rule 09).
+		$message = (string) preg_replace( '/[\x00-\x1F\x7F]+/', ' ', (string) $error_message );
+		$message = sanitize_text_field( $message );
+		if ( strlen( $message ) > self::PROPERTIES_ERROR_MESSAGE_MAX_LENGTH ) {
+			$message = substr( $message, 0, self::PROPERTIES_ERROR_MESSAGE_MAX_LENGTH );
+		}
+
+		Beardo_GA4_Options::update_global(
+			self::PROPERTIES_LAST_ERROR_OPTION,
+			array(
+				'reason'    => $reason,
+				'message'   => $message,
+				'timestamp' => time(),
+			)
+		);
 	}
 
 	/**

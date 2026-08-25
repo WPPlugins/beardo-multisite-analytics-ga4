@@ -109,13 +109,10 @@
 			$.post( window.ajaxurl, {
 				action: 'beardo_ga4_resync_properties',
 				nonce: nonces.resyncProperties
-			}, function( response ) {
-				if ( response && response.success ) {
-					window.location.reload();
-				} else if ( response && response.data && response.data.message ) {
-					window.alert( i18n.resyncFailed + response.data.message );
-					$button.prop( 'disabled', false ).find( '.dashicons' ).removeClass( 'spin' );
-				}
+			}, function() {
+				// Reload on success AND failure: a failed sync is persisted
+				// server-side and rendered as an actionable notice.
+				window.location.reload();
 			} );
 		} );
 	}
