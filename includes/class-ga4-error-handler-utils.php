@@ -113,6 +113,37 @@ class Beardo_GA4_Error_Handler_Utils {
 	}
 
 	/**
+	 * Get a site's logo URL: custom logo, falling back to the site icon.
+	 *
+	 * Shared by branded error emails and the printed analytics report.
+	 *
+	 * @since 1.0.0
+	 * @since 1.8.0 Promoted from Beardo_GA4_Error_Handler to a shared helper.
+	 * @param int|null $blog_id Blog ID, or null for the current blog.
+	 * @return string Logo URL or empty string.
+	 */
+	public static function get_site_logo_url( $blog_id = null ) {
+		// (int) guard: error-email context passes 'N/A' for network-level errors.
+		$switched = (int) $blog_id > 0 && is_multisite() && function_exists( 'switch_to_blog' );
+		if ( $switched ) {
+			switch_to_blog( (int) $blog_id );
+		}
+
+		// A custom_logo pointing at a deleted attachment falls through to the icon.
+		$logo_id  = get_theme_mod( 'custom_logo' );
+		$logo_url = $logo_id ? wp_get_attachment_image_url( $logo_id, 'full' ) : '';
+		if ( ! $logo_url ) {
+			$logo_url = get_site_icon_url( 512 );
+		}
+
+		if ( $switched && function_exists( 'restore_current_blog' ) ) {
+			restore_current_blog();
+		}
+
+		return $logo_url ? $logo_url : '';
+	}
+
+	/**
 	 * Get the refresh window (seconds) based on cache duration.
 	 *
 	 * @since 1.5.2

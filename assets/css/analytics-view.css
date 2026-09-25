@@ -117,6 +117,17 @@ body.index-php #beardo_ga4_analytics_widget .inside {
 	min-width: 150px;
 }
 
+.ga4-print-report {
+	margin-left: 8px;
+	vertical-align: middle;
+}
+
+/* Print-only report chrome; analytics-print.css reveals it. */
+.ga4-print-header,
+.ga4-print-footer {
+	display: none;
+}
+
 .ga4-last-updated {
 	font-size: 12px;
 	color: var(--ga4-text-muted);

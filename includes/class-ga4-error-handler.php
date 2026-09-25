@@ -225,7 +225,7 @@ class Beardo_GA4_Error_Handler {
 		$blog_id      = $site_context['blog_id'];
 
 		// Get site logo.
-		$logo_url = $this->get_site_logo_url( $blog_id );
+		$logo_url = Beardo_GA4_Error_Handler_Utils::get_site_logo_url( $blog_id );
 
 		// Build HTML email.
 		$email_body = $this->get_email_template( array(
@@ -493,35 +493,6 @@ class Beardo_GA4_Error_Handler {
 		</html>
 		<?php
 		return ob_get_clean();
-	}
-
-	/**
-	 * Get site logo URL.
-	 *
-	 * @since 1.0.0
-	 * @param int|null $blog_id Blog ID.
-	 * @return string Logo URL or empty string.
-	 */
-	private function get_site_logo_url( $blog_id = null ) {
-		if ( $blog_id && is_multisite() && function_exists( 'switch_to_blog' ) ) {
-			switch_to_blog( (int) $blog_id );
-		}
-
-		// Try to get custom logo.
-		$logo_id = get_theme_mod( 'custom_logo' );
-		
-		if ( $logo_id ) {
-			$logo_url = wp_get_attachment_image_url( $logo_id, 'full' );
-		} else {
-			// Fallback to site icon.
-			$logo_url = get_site_icon_url( 512 );
-		}
-
-		if ( $blog_id && is_multisite() && function_exists( 'restore_current_blog' ) ) {
-			restore_current_blog();
-		}
-
-		return $logo_url ? $logo_url : '';
 	}
 
 	/**

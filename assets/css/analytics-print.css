@@ -1,0 +1,389 @@
+/**
+ * GA4 Analytics Print Styles
+ *
+ * Enqueued with media="print", so nothing here affects screen rendering.
+ * Produces a branded, light-theme report via "Print -> Save as PDF".
+ * Approach and trade-offs: docs/roadmap-print-export.md.
+ *
+ * @package Beardo_GA4_Multisite_Dashboard
+ * @since 1.8.0
+ */
+
+/*
+ * Page box. Page numbers use @page margin boxes (Chromium 131+); browsers
+ * without margin-box support simply omit them. The counter-only format is
+ * language-neutral, so it needs no translation.
+ */
+/*
+ * Height budget: aim for about 8.8in of content, not the full 10in inside
+ * the @page margins. Physical printers add unprintable hardware margins,
+ * and Safari places its header/footer inside them. To a real printer that
+ * leaves about 9.1in, and a 9.9in report printed on two pages there even
+ * though "Save as PDF" fit on one.
+ */
+@page {
+	size: letter portrait;
+	margin: 0.4in;
+
+	@bottom-right {
+		content: counter(page) " / " counter(pages);
+		font-size: 9pt;
+		color: #64748b;
+	}
+}
+
+/*
+ * Force light tokens regardless of admin theme. Dark mode is a body class
+ * (body.wapc-dark), not a media query, so re-declare on both selectors;
+ * this file loads after analytics-view.css, so equal specificity wins.
+ */
+.ga4-widget-container,
+body.wapc-dark .ga4-widget-container {
+	--ga4-surface: #fff;
+	--ga4-surface-alt: #f0f0f1;
+	--ga4-border: #e5e5e5;
+	--ga4-border-soft: #ddd;
+	--ga4-text: #1e293b;
+	--ga4-text-muted: #64748b;
+	--ga4-accent: #2271b1;
+	--ga4-row-hover: transparent;
+	--ga4-chart-accent: #2271b1;
+	--ga4-chart-border: #fff;
+	--ga4-chart-grid: rgba(0, 0, 0, 0.05);
+	--ga4-chart-text: #646970;
+	--ga4-chart-tooltip-bg: rgba(0, 0, 0, 0.8);
+	--ga4-chart-1: #2271b1;
+	--ga4-chart-2: #eb6834;
+	--ga4-chart-3: #1baf7a;
+	--ga4-chart-4: #eda100;
+	--ga4-chart-5: #e87ba4;
+	--ga4-chart-6: #008300;
+	--ga4-chart-7: #4a3aa7;
+
+	/*
+	 * Re-seed the WP Admin Pro palette inside the report too: its dark mode
+	 * colors admin headings from these variables with selectors we cannot
+	 * outrank, so light values here reach them whatever the selector.
+	 */
+	--wapc-c-heading-color: #1e293b;
+	--wapc-c-body-text-color: #1e293b;
+	--wapc-c-post-list-meta-color: #64748b;
+	--wapc-c-link-color: #2271b1;
+	--wapc-c-content-bg-color: #fff;
+	--wapc-c-secondary-surface-color: #f0f0f1;
+	--wapc-c-form-border-color: #e5e5e5;
+	--wapc-c-table-row-hover-color: transparent;
+
+	color: #1e293b;
+	font-size: 10pt;
+}
+
+/*
+ * Admin dark themes may recolor headings and text directly, bypassing the
+ * tokens above and printing light text on white. WP Admin Pro sets
+ * `#wpcontent h3 { color: var(--wapc-c-heading-color) !important }`, and
+ * because its CSS can sit in a cascade layer (layered !important beats any
+ * unlayered !important, whatever the specificity), `color` alone cannot be
+ * won. Two layer-proof levers:
+ *   1. declare the variable its rule reads on the headings themselves;
+ *   2. -webkit-text-fill-color, which paints the glyphs independently of
+ *      `color` and which admin themes do not set (all current browsers).
+ */
+.ga4-widget-container h3 {
+	--wapc-c-heading-color: #1e293b !important;
+}
+
+#wpwrap #wpbody-content .ga4-widget-container :is(h3, .ga4-card-value, .ga4-pages-table th, .ga4-page-title strong, .ga4-print-site-name, .ga4-print-title, .ga4-print-range) {
+	color: #1e293b !important;
+	-webkit-text-fill-color: #1e293b;
+}
+
+#wpwrap #wpbody-content .ga4-widget-container :is(.ga4-card-label, .ga4-page-path, .ga4-print-tagline, .ga4-print-generated, .ga4-print-footer, .ga4-no-data) {
+	color: #64748b !important;
+	-webkit-text-fill-color: #64748b;
+}
+
+#wpwrap #wpbody-content .ga4-widget-container .ga4-page-views {
+	color: #2271b1 !important;
+	-webkit-text-fill-color: #2271b1;
+}
+
+html,
+body,
+#wpwrap,
+#wpcontent,
+#wpbody,
+#wpbody-content {
+	background: #fff !important;
+	color: #1e293b !important;
+}
+
+/*
+ * Isolate the report. Floating widgets from other plugins (e.g. chat
+ * launchers output on admin_footer, which lands inside #wpwrap) are
+ * position: fixed and print on every page. At each wrapper level between
+ * <body> and the report, hide every sibling that neither is nor contains
+ * the report. SVG is exempt: icon sprites live there. Kept as its own rule:
+ * a browser without :has() drops only this rule, not the list below.
+ */
+:is(body, #wpwrap, #wpcontent, #wpbody, #wpbody-content) > *:not(svg):not(.ga4-widget-container):not(:has(.ga4-widget-container)) {
+	display: none !important;
+}
+
+/* Suppress admin chrome and screen-only controls. */
+#wpadminbar,
+#adminmenumain,
+#adminmenuback,
+#adminmenuwrap,
+#wpfooter,
+#screen-meta,
+#screen-meta-links,
+.update-nag,
+#wpbody-content > .notice,
+#wpbody-content > .error,
+#wpbody-content > .updated,
+.ga4-analytics-page-wrap,
+.ga4-widget-controls,
+.ga4-chart-controls,
+.ga4-loading,
+.ga4-errors {
+	display: none !important;
+}
+
+html.wp-toolbar {
+	padding-top: 0 !important;
+}
+
+#wpcontent,
+#wpbody-content {
+	margin-left: 0 !important;
+	padding: 0 !important;
+}
+
+/* Keep backgrounds (card icons, chart gradients) that browsers strip by default. */
+.ga4-widget-container,
+.ga4-card,
+.ga4-card-icon,
+.ga4-chart-box,
+.ga4-chart-box canvas {
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+
+/* No hover states on paper. */
+.ga4-card,
+.ga4-card:hover {
+	transform: none !important;
+	box-shadow: none !important;
+	transition: none !important;
+}
+
+.ga4-pages-table tbody tr:hover {
+	background-color: transparent;
+}
+
+/* Branded header. */
+.ga4-print-header {
+	display: flex !important;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 0.25in;
+	padding-bottom: 0.08in;
+	margin-bottom: 0.08in;
+	border-bottom: 2px solid #2271b1;
+	break-inside: avoid;
+}
+
+.ga4-print-brand {
+	display: flex;
+	align-items: center;
+	gap: 0.12in;
+	min-width: 0;
+}
+
+.ga4-print-logo {
+	max-height: 0.5in;
+	max-width: 1.6in;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}
+
+.ga4-print-site-name {
+	font-size: 14pt;
+	font-weight: 700;
+	color: #1e293b;
+}
+
+.ga4-print-tagline {
+	font-size: 9pt;
+	color: #64748b;
+}
+
+.ga4-print-meta {
+	text-align: right;
+	font-size: 9pt;
+	color: #64748b;
+	flex-shrink: 0;
+}
+
+.ga4-print-title {
+	font-size: 13pt;
+	font-weight: 700;
+	color: #1e293b;
+}
+
+.ga4-print-range {
+	font-weight: 600;
+	color: #1e293b;
+}
+
+/*
+ * Footer sits at the end of the report. It is not position: fixed — a fixed
+ * element repeats per page but overlaps content on page 2+, and the page
+ * numbers already repeat via the @page margin box above.
+ */
+.ga4-print-footer {
+	display: block !important;
+	margin-top: 0.08in;
+	padding-top: 0.08in;
+	border-top: 1px solid #e5e5e5;
+	font-size: 8pt;
+	color: #64748b;
+	text-align: center;
+	break-inside: avoid;
+}
+
+/* Single-page fit: compact grid and reduced type scale. */
+.ga4-overview {
+	grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+	gap: 0.1in;
+	padding: 0 0 0.08in;
+}
+
+.ga4-card {
+	padding: 0.08in 0.1in;
+	break-inside: avoid;
+}
+
+.ga4-card-icon {
+	width: 0.32in;
+	height: 0.32in;
+	margin-right: 0.08in;
+}
+
+.ga4-card-icon .ga4-icon {
+	width: 0.18in;
+	height: 0.18in;
+}
+
+.ga4-card-value {
+	font-size: 14pt;
+	margin-bottom: 0;
+}
+
+.ga4-card-label {
+	font-size: 7pt;
+}
+
+.ga4-charts-container,
+.ga4-view-context-full-page .ga4-charts-container {
+	grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+	gap: 0.1in;
+	padding: 0;
+}
+
+/* Trend and Top Pages span the row; the three category charts share one. */
+.ga4-chart-wide,
+.ga4-pages-box {
+	grid-column: 1 / -1;
+}
+
+.ga4-chart-box {
+	padding: 0.08in 0.1in;
+	break-inside: avoid;
+}
+
+.ga4-chart-box h3,
+.ga4-chart-header h3 {
+	font-size: 10pt;
+	margin: 0 0 0.05in;
+}
+
+.ga4-chart-header {
+	margin-bottom: 0.05in;
+}
+
+/*
+ * Fixed-height chart boxes, so pagination never depends on which bitmap a
+ * canvas holds. Safari builds its print preview before firing the print
+ * media-query change, i.e. from the screen-shaped charts, and has shown a
+ * canvas escaping its size (Traffic Sources drawn low and spilling onto
+ * page 2, stretching its whole grid row). Each box is locked and clipped;
+ * the canvas fills whatever space the heading leaves (flex column), and
+ * object-fit letterboxes any bitmap shape instead of stretching it.
+ *
+ * analytics-view.js printChartSizes (trend 700x151, category 213x200)
+ * match the canvas area these boxes leave at the print column widths
+ * (~7.28in x 1.57in, ~2.21in x 2.07in), so repainted charts fill it
+ * exactly. A taller theme heading font shrinks the chart slightly rather
+ * than clipping the legend.
+ */
+.ga4-chart-box:not(.ga4-pages-box) {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	height: 2.52in;
+	overflow: hidden;
+}
+
+.ga4-chart-box.ga4-chart-wide {
+	height: 1.97in;
+}
+
+.ga4-chart-box:not(.ga4-pages-box) canvas {
+	flex: 1 1 0;
+	min-height: 0;
+	width: 100% !important;
+	height: auto !important;
+	object-fit: contain;
+}
+
+/* Table: top 5 rows only, compact rows. */
+.ga4-pages-table tbody tr:nth-child(n + 6) {
+	display: none;
+}
+
+.ga4-pages-table thead th {
+	font-size: 7pt;
+	padding: 0.03in 0.04in;
+}
+
+.ga4-pages-table td {
+	padding: 0.03in 0.04in;
+}
+
+/* One line per page row: title, then path, side by side. */
+.ga4-page-title br {
+	display: none;
+}
+
+.ga4-page-title strong {
+	font-size: 8pt;
+}
+
+.ga4-page-path {
+	display: inline-block;
+	vertical-align: bottom;
+	font-size: 7pt;
+	max-width: 3.4in;
+	margin: 0 0 0 0.12in;
+}
+
+.ga4-page-views {
+	font-size: 9pt;
+}
+
+.ga4-no-data {
+	padding: 0.1in;
+}

@@ -5,7 +5,7 @@ Tags: google analytics, GA4, analytics dashboard, multisite, analytics
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.7.4
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,14 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 
 == Changelog ==
 
+= 1.8.0 =
+* New: Print / PDF export for the analytics page. A new Print Report button (or Ctrl+P / Cmd+P) produces a branded, light-theme report ready to print or save as PDF: site logo, name and tagline, the active date range, and the generation date. Admin menus, controls, and floating widgets from other plugins (such as chat buttons) are hidden. Designed to fit on one page for the default 30-day view, on paper as well as PDF.
+* New: Charts are repainted in the light theme when printing, even when the admin is in dark mode, and restored afterwards.
+* New: `beardo_ga4_report_footer` filter to change or remove the attribution line at the bottom of the printed report.
+* Improvement: The site logo now falls back to the site icon when the custom logo image has been deleted (applies to the printed report and to error notification emails).
+* Fix: The Traffic Sources chart gave its 7th source (e.g. Paid Search) the same color as the 1st. It now uses all 7 palette colors.
+* Fix: Error notification emails for network-level errors no longer look up the site logo from a nonexistent site.
+
 = 1.7.4 =
 * New: Dark mode support. The settings, instructions, and analytics screens now draw their colors from a plugin-owned CSS custom property layer (`--ga4-*`) with light defaults, so a dark admin theme can re-color the entire plugin by overriding tokens. In stock WordPress admin nothing changes visually.
 * New: Charts are theme-aware. Chart.js now reads its colors from the same token layer at every render, so graph text, gridlines, and series colors follow the active theme instead of being locked to hardcoded values.
@@ -276,6 +284,9 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 * Mobile responsive design
 
 == Upgrade Notice ==
+
+= 1.8.0 =
+Feature release: adds a branded, one-page print / PDF report to the analytics page. Safe to update; no action required.
 
 = 1.7.4 =
 Feature release: adds dark mode support across all plugin screens and makes charts theme-aware, with a new colorblind-validated chart palette. Stock WordPress admin looks unchanged. Safe to update; no action required.

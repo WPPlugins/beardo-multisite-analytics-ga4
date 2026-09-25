@@ -20,7 +20,7 @@
 
 	// Canvas id and palette slice per category chart.
 	const categoryChartConfigs = {
-		sources: { canvasId: 'ga4-sources-chart', seriesCount: 6 },
+		sources: { canvasId: 'ga4-sources-chart', seriesCount: 7 },
 		devices: { canvasId: 'ga4-devices-chart', seriesCount: 5 },
 		os: { canvasId: 'ga4-os-chart', seriesCount: 7 }
 	};
@@ -43,16 +43,33 @@
 		palette: ['#2271b1', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7']
 	};
 
+	// Last data passed to renderCharts(), kept so print can repaint the canvases.
+	let lastChartData = null;
+
+	// True while charts are painted with the forced light print theme.
+	let printThemeActive = false;
+
+	// Canvas sizes (CSS px at 96dpi) for the letter-portrait print grid in
+	// analytics-print.css: the trend spans the 7.5in content width, category
+	// charts take one of three columns. Painting at these exact sizes avoids
+	// letterboxing a screen-shaped bitmap into the print box.
+	const printChartSizes = {
+		trend: { width: 700, height: 151 },
+		category: { width: 213, height: 200 }
+	};
+
 	/**
 	 * Read the chart theme off the container's --ga4-chart-* tokens.
 	 *
 	 * Called at every render so a re-render (date range or chart type
 	 * change) picks up the theme active at that moment.
 	 *
+	 * @param {boolean} forceLight Return the light theme regardless of the
+	 *                             live tokens (used when printing).
 	 * @return {Object} Theme colors.
 	 */
-	function getChartTheme() {
-		if (typeof getComputedStyle !== 'function' || typeof document.querySelector !== 'function') {
+	function getChartTheme(forceLight) {
+		if (forceLight || typeof getComputedStyle !== 'function' || typeof document.querySelector !== 'function') {
 			return chartThemeFallbacks;
 		}
 
@@ -117,8 +134,11 @@
 		// Bind date range selector.
 		$('#ga4-date-range').on('change', function() {
 			const dateRange = $(this).val();
+			$('#ga4-print-range').text($(this).find('option:selected').text());
 			loadAnalyticsData(dateRange);
 		});
+
+		bindPrintHandlers();
 
 		// Bind chart type selectors.
 		$('.ga4-chart-type-select').on('change', function() {
@@ -236,6 +256,8 @@
 	 * @param {Object} data Analytics data.
 	 */
 	function renderCharts(data) {
+		lastChartData = data;
+
 		if (data.trend && data.trend.labels && data.trend.labels.length > 0) {
 			renderTrafficChart(data.trend);
 		}
@@ -246,6 +268,114 @@
 				renderCategoryChart(chartName, chartData, chartTypes[chartName]);
 			}
 		});
+	}
+
+	/**
+	 * Repaint every chart for print (forced light theme) or back for screen.
+	 *
+	 * Chart.js bakes theme colors into the canvas bitmap at render time, so
+	 * the print stylesheet alone cannot recolor them. Idempotent: browsers
+	 * that fire both beforeprint and the print media query only repaint once.
+	 *
+	 * @param {boolean} isPrinting Whether the page is entering print.
+	 */
+	function setPrintMode(isPrinting) {
+		if (printThemeActive === isPrinting) {
+			return;
+		}
+
+		printThemeActive = isPrinting;
+
+		// Print triggered during load: no charts yet, nothing to repaint.
+		if (lastChartData) {
+			renderCharts(lastChartData);
+		}
+	}
+
+	/**
+	 * Disable animation while printing so the print snapshot is not taken
+	 * mid-animation.
+	 *
+	 * @param {Object} options Chart.js options.
+	 * @return {Object} The same options object.
+	 */
+	function applyPrintOptions(options) {
+		if (printThemeActive) {
+			options.animation = false;
+			options.responsive = false;
+			options.devicePixelRatio = 2;
+			compactLegendForPrint(options);
+		}
+
+		return options;
+	}
+
+	/**
+	 * Shrink legend labels for the narrow print columns.
+	 *
+	 * Chart.js caps a bottom legend at half the chart height and silently
+	 * drops rows past that, so screen-sized labels lose series on paper.
+	 *
+	 * @param {Object} options Chart.js options.
+	 */
+	function compactLegendForPrint(options) {
+		const labels = options.plugins?.legend?.labels;
+		if (!labels) {
+			return;
+		}
+
+		labels.font = { size: 9 };
+		labels.padding = 6;
+		labels.boxWidth = 8;
+		labels.boxHeight = 8;
+	}
+
+	/**
+	 * Size a canvas for the next chart render.
+	 *
+	 * Non-responsive Chart.js charts take their size from the canvas width /
+	 * height attributes, so print mode sets them to the print size. Screen
+	 * mode clears them so the responsive chart sizes to its container again
+	 * (destroying the print chart restores the print-time attributes).
+	 *
+	 * @param {HTMLCanvasElement} canvas Chart canvas.
+	 * @param {Object}            size   Print size { width, height }.
+	 */
+	function sizeCanvasForMode(canvas, size) {
+		if (printThemeActive) {
+			canvas.setAttribute('width', size.width);
+			canvas.setAttribute('height', size.height);
+			return;
+		}
+
+		canvas.removeAttribute('width');
+		canvas.removeAttribute('height');
+	}
+
+	/**
+	 * Bind the Print Report button and the print lifecycle listeners.
+	 */
+	function bindPrintHandlers() {
+		if (typeof window === 'undefined') {
+			return;
+		}
+
+		$('.ga4-print-report').on('click', function() {
+			window.print();
+		});
+
+		if (typeof window.addEventListener === 'function') {
+			window.addEventListener('beforeprint', function() { setPrintMode(true); });
+			window.addEventListener('afterprint', function() { setPrintMode(false); });
+		}
+
+		// Safari does not fire beforeprint reliably; the print media query does.
+		if (typeof window.matchMedia === 'function') {
+			const printQuery = window.matchMedia('print');
+			if (printQuery && typeof printQuery.addEventListener === 'function') {
+				printQuery.addEventListener('change', function(event) { setPrintMode(event.matches); });
+			}
+		}
 	}
 
 	/**
@@ -319,7 +449,9 @@
 			trafficChart.destroy();
 		}
 
-		const theme = getChartTheme();
+		sizeCanvasForMode(ctx, printChartSizes.trend);
+
+		const theme = getChartTheme(printThemeActive);
 
 		// Create gradient.
 		const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 300);
@@ -345,7 +477,7 @@
 					pointHoverRadius: 5
 				}]
 			},
-			options: {
+			options: applyPrintOptions({
 				responsive: true,
 				maintainAspectRatio: false,
 				interaction: {
@@ -403,7 +535,7 @@
 						}
 					}
 				}
-			}
+			})
 		});
 	}
 
@@ -526,7 +658,9 @@
 			categoryCharts[chartName].destroy();
 		}
 
-		const theme = getChartTheme();
+		sizeCanvasForMode(ctx, printChartSizes.category);
+
+		const theme = getChartTheme(printThemeActive);
 		const colors = theme.palette.slice(0, config.seriesCount);
 
 		// Prepare datasets based on chart type.
@@ -558,7 +692,7 @@
 				labels: data.labels || [],
 				datasets: datasets
 			},
-			options: options
+			options: applyPrintOptions(options)
 		});
 	}
 

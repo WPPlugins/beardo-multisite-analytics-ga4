@@ -5,6 +5,20 @@ All notable changes to the Beardo Multisite Analytics for GA4 plugin will be doc
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-09-25
+
+### Added
+- Print / PDF export for the analytics page. A Print Report button (or Ctrl+P / Cmd+P) produces a branded, light-theme report ready to print or save as PDF, with the site logo, name and tagline, the active date range and the generation date. Admin menus, controls and floating widgets from other plugins (such as chat buttons) are hidden. Fits on one page for the default 30-day view, on paper as well as PDF.
+- Charts are repainted at print size in the light theme when printing, even when the admin is in dark mode, and restored afterwards.
+- `beardo_ga4_report_footer` filter to change or remove the attribution line at the bottom of the printed report.
+
+### Changed
+- The site logo lookup is now a shared helper (`Beardo_GA4_Error_Handler_Utils::get_site_logo_url()`) used by the printed report and error notification emails. It falls back to the site icon when the custom logo image has been deleted.
+
+### Fixed
+- The Traffic Sources chart gave its 7th source the same color as the 1st. It now uses all 7 palette colors.
+- Error notification emails for network-level errors no longer look up the site logo from a nonexistent site.
+
 ## [1.6.0] - 2026-06-05
 
 ### Security
