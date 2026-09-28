@@ -5,6 +5,13 @@ All notable changes to the Beardo Multisite Analytics for GA4 plugin will be doc
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-09-28
+
+### Changed
+- Instructions tab: the Google Auth Platform step now covers everything Google needs before you can connect. Fill in Branding (application home page, privacy policy link, and the site's domain under Authorized domains, which is shown on the tab), then publish the app from the Audience page. Before this, the tab only said to add yourself as a test user. That left the app in Testing mode, where every account not on the test-user list gets "Error 403: access_denied" and sign-ins expire after 7 days.
+- Instructions tab: the connect step and two new troubleshooting entries explain the "Google hasn't verified this app" screen (click Advanced, then "Go to … (unsafe)") and what to do when Google asks for an app domain or privacy policy before publishing. The "Access blocked" entry and the failed-authentication notice now recommend publishing over test users.
+- `SETUP_GUIDE.md` and `README.md` follow the current Google Auth Platform flow, list both required APIs, and use the correct redirect URI (`action=beardo_ga4_oauth_callback`).
+
 ## [1.8.1] - 2026-09-28
 
 ### Security

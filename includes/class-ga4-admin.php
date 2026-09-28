@@ -265,7 +265,7 @@ class Beardo_GA4_Admin {
 			case 'oauth_failed':
 				$title   = __( 'GA4 authentication failed', 'beardo-multisite-analytics-ga4' );
 				$message = __( 'Google returned an error while exchanging the authorization code for tokens.', 'beardo-multisite-analytics-ga4' );
-				$steps[] = __( 'If this is a new setup, verify the app is configured under Google Auth Platform and that your account is added as a test user (or the app is published).', 'beardo-multisite-analytics-ga4' );
+				$steps[] = __( 'If this is a new setup, verify the app is configured under Google Auth Platform and published (Audience → Publish app), or that your account is added as a test user.', 'beardo-multisite-analytics-ga4' );
 				break;
 			case 'oauth_missing_code':
 				$title   = __( 'GA4 authentication incomplete', 'beardo-multisite-analytics-ga4' );
@@ -2123,12 +2123,7 @@ class Beardo_GA4_Admin {
 						</ul>
 					</li>
 					<li><strong><?php echo esc_html__( 'Configure Google Auth Platform (formerly "OAuth consent screen")', 'beardo-multisite-analytics-ga4' ); ?></strong>
-						<ul>
-							<li><?php echo esc_html__( 'Go to', 'beardo-multisite-analytics-ga4' ); ?> <a href="https://console.cloud.google.com/auth/overview" target="_blank">Google Auth Platform</a></li>
-							<li><?php echo esc_html__( 'If this is a new project, click "Get started" and complete the wizard: App information (app name and support email), Audience, Contact information', 'beardo-multisite-analytics-ga4' ); ?></li>
-							<li><?php echo esc_html__( 'For Audience, choose "Internal" (Google Workspace organizations only) or "External"', 'beardo-multisite-analytics-ga4' ); ?></li>
-							<li><em><?php echo esc_html__( 'External apps start in "Testing" mode: open the Audience page and add your Google account under "Test users", or your sign-in will be blocked', 'beardo-multisite-analytics-ga4' ); ?></em></li>
-						</ul>
+						<?php $this->render_instructions_auth_platform_step(); ?>
 					</li>
 					<li><strong><?php echo esc_html__( 'Create an OAuth Client', 'beardo-multisite-analytics-ga4' ); ?></strong>
 						<ul>
@@ -2160,6 +2155,7 @@ class Beardo_GA4_Admin {
 							<li><?php echo esc_html__( 'Save Changes', 'beardo-multisite-analytics-ga4' ); ?></li>
 							<li><?php echo esc_html__( 'Click "Authenticate with Google"', 'beardo-multisite-analytics-ga4' ); ?></li>
 							<li><?php echo esc_html__( 'Authorize the application', 'beardo-multisite-analytics-ga4' ); ?></li>
+							<li><em><?php echo esc_html__( 'If Google shows "Google hasn\'t verified this app", click "Advanced", then the "Go to … (unsafe)" link. This is expected for your own app that has not been through Google\'s verification.', 'beardo-multisite-analytics-ga4' ); ?></em></li>
 						</ul>
 					</li>
 					<li><strong><?php echo esc_html__( 'Configure Subsites', 'beardo-multisite-analytics-ga4' ); ?></strong>
@@ -2191,7 +2187,19 @@ class Beardo_GA4_Admin {
 						<tr>
 							<td><strong><?php echo esc_html__( 'Access blocked: app has not completed the Google verification process', 'beardo-multisite-analytics-ga4' ); ?></strong></td>
 							<td>
-								<?php echo esc_html__( 'Your app is in "Testing" mode and the Google account you signed in with is not a test user. Go to Google Auth Platform → Audience and add the account under "Test users", or publish the app.', 'beardo-multisite-analytics-ga4' ); ?>
+								<?php echo esc_html__( 'Your app is still in "Testing" mode and the Google account you signed in with is not a test user. Go to Google Auth Platform → Audience and click "Publish app" (recommended), then authenticate again. Adding the account under "Test users" also works, but only for 7 days at a time.', 'beardo-multisite-analytics-ga4' ); ?>
+							</td>
+						</tr>
+						<tr>
+							<td><strong><?php echo esc_html__( 'Google asks for an app domain or privacy policy before publishing', 'beardo-multisite-analytics-ga4' ); ?></strong></td>
+							<td>
+								<?php echo esc_html__( 'Go to Google Auth Platform → Branding. Fill in "Application home page" and "Application privacy policy link", add your site\'s domain under "Authorized domains", and click Save. Then publish the app from the Audience page.', 'beardo-multisite-analytics-ga4' ); ?>
+							</td>
+						</tr>
+						<tr>
+							<td><strong><?php echo esc_html__( 'Google hasn\'t verified this app', 'beardo-multisite-analytics-ga4' ); ?></strong></td>
+							<td>
+								<?php echo esc_html__( 'Expected for a published app that has not been through Google\'s verification. Click "Advanced", then the "Go to … (unsafe)" link to continue. Verification is only needed if more than 100 users outside your organization will sign in with this app.', 'beardo-multisite-analytics-ga4' ); ?>
 							</td>
 						</tr>
 						<tr>
@@ -2292,6 +2300,41 @@ class Beardo_GA4_Admin {
 				</ol>
 			</div>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Render the sub-steps of the "Configure Google Auth Platform" step of the
+	 * Instructions tab.
+	 *
+	 * External apps must fill in Branding (app domain, privacy policy,
+	 * authorized domain) and be published: Testing mode blocks everyone who
+	 * is not a test user and expires refresh tokens after 7 days.
+	 *
+	 * @since 1.8.2
+	 */
+	private function render_instructions_auth_platform_step() {
+		$site_domain = (string) wp_parse_url( $this->api->get_redirect_uri_for_console(), PHP_URL_HOST );
+		$site_domain = preg_replace( '/^www\./i', '', $site_domain );
+		?>
+		<ul>
+			<li><?php echo esc_html__( 'Go to', 'beardo-multisite-analytics-ga4' ); ?> <a href="https://console.cloud.google.com/auth/overview" target="_blank">Google Auth Platform</a></li>
+			<li><?php echo esc_html__( 'If this is a new project, click "Get started" and complete the wizard: App information (app name and support email), Audience, Contact information', 'beardo-multisite-analytics-ga4' ); ?></li>
+			<li><?php echo esc_html__( 'For Audience, choose "Internal" (Google Workspace organizations only; no publishing needed) or "External"', 'beardo-multisite-analytics-ga4' ); ?></li>
+			<li><?php echo esc_html__( 'Open Branding. Under "App domain", enter your site\'s URL as the "Application home page" and your privacy policy page as the "Application privacy policy link".', 'beardo-multisite-analytics-ga4' ); ?></li>
+			<li>
+				<?php
+				printf(
+					/* translators: %s: the site's domain, e.g. example.com */
+					esc_html__( 'Under "Authorized domains", click "Add domain" and enter %s (no https:// or path; for a subdomain, enter the main domain). Click Save.', 'beardo-multisite-analytics-ga4' ),
+					'<code>' . esc_html( $site_domain ) . '</code>'
+				);
+				?>
+			</li>
+			<li><strong><?php echo esc_html__( 'External apps: open Audience, click "Publish app" and confirm.', 'beardo-multisite-analytics-ga4' ); ?></strong>
+				<?php echo esc_html__( 'An app left in "Testing" mode blocks every Google account that is not listed under "Test users", and its sign-ins expire after 7 days, so the plugin would need re-authenticating every week.', 'beardo-multisite-analytics-ga4' ); ?></li>
+			<li><em><?php echo esc_html__( 'Publishing does not require Google\'s verification for this plugin. Verification is only needed if more than 100 users outside your organization will sign in with this app.', 'beardo-multisite-analytics-ga4' ); ?></em></li>
+		</ul>
 		<?php
 	}
 

@@ -5,7 +5,7 @@ Tags: google analytics, GA4, analytics dashboard, multisite, analytics
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.8.1
+Stable tag: 1.8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,10 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 
 == Changelog ==
 
+= 1.8.2 =
+* Docs: The Instructions tab now walks through the Google Auth Platform steps needed to connect: fill in Branding (home page, privacy policy link and the site's authorized domain), then publish the app. Leaving the app in Testing mode blocks sign-in with "Error 403: access_denied" for accounts that are not test users, and sign-ins expire after 7 days.
+* Docs: The Instructions tab explains the "Google hasn't verified this app" screen, with new troubleshooting entries for it and for Google asking for an app domain or privacy policy before publishing.
+
 = 1.8.1 =
 * Security: A site can only use a GA4 property that has a web stream for the site's own domain. Before this, a multisite site admin could pick another subsite's property from the network account and read its analytics. The check runs when the property is saved and again on every report, so properties saved before this release must match too.
 * Security: The development-only `tools/lint.php` script now exits unless it is run from the command line.
@@ -295,6 +299,9 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 * Mobile responsive design
 
 == Upgrade Notice ==
+
+= 1.8.2 =
+Documentation release: clearer Google setup steps (publish the app instead of relying on test users). Safe to update; no action required.
 
 = 1.8.1 =
 Security release: a site can only use a GA4 property whose web stream matches its own domain. After updating, check the network Subsites tab for sites marked "Not connected". Staging or mapped-domain sites may need the beardo_ga4_site_hosts filter.

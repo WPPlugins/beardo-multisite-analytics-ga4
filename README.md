@@ -54,17 +54,20 @@ Beardo Multisite Analytics for GA4 integrates Google Analytics 4 data directly i
    - Navigate to "APIs & Services" → "Library"
    - Enable **Google Analytics Data API**
    - Enable **Google Analytics Admin API** (required for property listing)
-4. Create OAuth 2.0 Credentials
-   - Go to "APIs & Services" → "Credentials"
-   - Click "Create Credentials" → "OAuth client ID"
+4. Configure [Google Auth Platform](https://console.cloud.google.com/auth/overview) (formerly "OAuth consent screen")
+   - New project: click "Get started" and complete the wizard (App information, Audience: "Internal" or "External", Contact information)
+   - **Branding**: fill in "Application home page" (your site URL) and "Application privacy policy link", add your site's domain (e.g. `example.com`) under "Authorized domains", and click Save
+   - **Audience** (External apps): click **"Publish app"** and confirm. Apps left in "Testing" mode block every account that isn't a listed test user (*Error 403: access_denied*) and their sign-ins expire after 7 days. Publishing does not require Google's verification unless more than 100 outside users will sign in.
+5. Create an OAuth client under [Google Auth Platform → Clients](https://console.cloud.google.com/auth/clients)
+   - Click "Create client"
    - Application type: "Web application"
    - Name: "Beardo Multisite Analytics for GA4"
-    - Authorized redirect URIs: Add this callback URL (must match exactly, including http/https):
+   - Authorized redirect URIs: Add this callback URL (must match exactly, including http/https), or copy it from the plugin's Instructions tab:
      ```
-       https://yoursite.com/wp-admin/admin-post.php?action=ga4_oauth_callback
+     https://yoursite.com/wp-admin/admin-post.php?action=beardo_ga4_oauth_callback
      ```
    - Click "Create"
-   - Copy the Client ID and Client Secret
+   - Copy the Client ID and Client Secret immediately (Google shows the secret only once)
 
 ### 3. Network Configuration
 
@@ -73,7 +76,7 @@ Beardo Multisite Analytics for GA4 integrates Google Analytics 4 data directly i
    - **Single-site**: **Settings → GA4 Analytics**
 2. Paste your OAuth Client ID and Client Secret
 3. Click **"Authenticate with Google"**
-4. Sign in with a Google account that has access to your GA4 properties
+4. Sign in with a Google account that has access to your GA4 properties. If Google shows "Google hasn't verified this app", click "Advanced", then "Go to … (unsafe)"
 5. Grant the requested permissions
 6. You'll be redirected back to the settings page
 7. Configure optional settings:
