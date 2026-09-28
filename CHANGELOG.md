@@ -5,6 +5,25 @@ All notable changes to the Beardo Multisite Analytics for GA4 plugin will be doc
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-09-28
+
+### Security
+- A site can only use a GA4 property that has a web stream for the site's own domain. Before this, a multisite site admin could pick another subsite's (or another client's) property from the network account and read its analytics. The domain match ignores `www.`, scheme, port and path.
+- The check runs when the property is saved (the subsite settings page and `options.php`) and again on every report, so properties saved before this release must match too.
+- Development tool `tools/lint.php` now exits unless it is run from the command line.
+
+### Changed
+- The property list only shows properties whose web stream matches the site, on single-site installs as well as multisite. If none match, a notice explains how to add the site's domain in Google Analytics (or to Re-sync on single site).
+- New filters: `beardo_ga4_require_domain_match` (turn the check off, e.g. on staging), `beardo_ga4_site_hosts` (add mapped or staging domains) and `beardo_ga4_property_allowed_for_site`.
+- On single site, web-stream domains that have not been looked up yet are fetched in batches when the settings page loads. The property dropdown and Save Property button are disabled until the lookup finishes, and if a lookup fails the page says so and suggests Re-sync instead of waiting for a refresh that never comes.
+- The network Properties tab looks up web-stream domains for every property that has never been looked up, not just the table page on screen, so subsites can pick their property without the network admin opening every page. A status line shows progress ("Looking up web stream domains: 40 of 169…") and says when it has finished, or how many properties could not be checked.
+
+### Fixed
+- Looking up web-stream domains in batches skipped properties when the account had more than 10, because each batch counted its offset from a list that got shorter as domains were found. On single site, this could leave the site's own property out of the dropdown after a Re-sync.
+- On single site the domain lookup never ran, and the property list stayed empty, when an admin customizer hid notices (such as WP Admin Pro Customizer's "hide notifications" option). Those tools delete every WordPress notice from the page, including the one holding the property IDs to look up. The lookup status and the property box messages now use the plugin's own styling instead of notices.
+- The network Subsites tab (and its CSV export) showed a subsite's saved property as if it were connected even when the domain match blocks it, for example a property saved before this release that belongs to another site. Such rows now say "Not connected" with the reason, or "Not checked yet" when the property's domains have not been looked up. The saved value is kept, not cleared.
+- The subsite settings page no longer shows "No GA4 properties found" beside the domain-match notice when the account has properties but none for this site.
+
 ## [1.8.0] - 2026-09-25
 
 ### Added

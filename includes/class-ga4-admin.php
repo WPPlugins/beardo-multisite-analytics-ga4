@@ -19,6 +19,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 1.0.0
  */
 class Beardo_GA4_Admin {
+
+	/**
+	 * Why the last property save was refused, if it was.
+	 *
+	 * @since 1.8.1
+	 * @var string
+	 */
+	private $property_selection_error = '';
 	/**
 	 * Admin stylesheet path relative to assets.
 	 *
@@ -871,7 +879,7 @@ class Beardo_GA4_Admin {
 			add_settings_error(
 				'beardo_ga4_property_id',
 				'invalid_property_id',
-				__( 'Invalid GA4 property selected.', 'beardo-multisite-analytics-ga4' )
+				'' !== $selection['error'] ? $selection['error'] : __( 'Invalid GA4 property selected.', 'beardo-multisite-analytics-ga4' )
 			);
 		}
 
@@ -893,6 +901,7 @@ class Beardo_GA4_Admin {
 			'valid' => false,
 			'id'    => '',
 			'name'  => '',
+			'error' => '',
 		);
 
 		if ( is_scalar( $submitted_id ) ) {
@@ -905,10 +914,13 @@ class Beardo_GA4_Admin {
 
 					if ( '' !== $allowed_id && $submitted_id === $allowed_id ) {
 						$allowed_name = ( isset( $property['name'] ) && is_scalar( $property['name'] ) ) ? (string) $property['name'] : '';
-						$selection = array(
-							'valid' => true,
-							'id'    => $allowed_id,
-							'name'  => $allowed_name,
+						$selection = $this->apply_domain_match(
+							array(
+								'valid' => true,
+								'id'    => $allowed_id,
+								'name'  => $allowed_name,
+								'error' => '',
+							)
 						);
 						break;
 					}
@@ -917,6 +929,62 @@ class Beardo_GA4_Admin {
 		}
 
 		return $selection;
+	}
+
+	/**
+	 * Reject a property whose web streams don't include this site's domain.
+	 *
+	 * On multisite the approved list holds every property the network's Google
+	 * account can see, including other subsites' properties, so being on that
+	 * list is not enough.
+	 *
+	 * @since 1.8.1
+	 * @param array{valid:bool,id:string,name:string,error:string} $selection Valid selection.
+	 * @return array{valid:bool,id:string,name:string,error:string}
+	 */
+	private function apply_domain_match( $selection ) {
+		if ( ! Beardo_GA4_Domain_Match::is_enforced() ) {
+			return $selection;
+		}
+
+		if ( ! Beardo_GA4_Domain_Match::has_known_domains( $selection['id'] ) && is_object( $this->api ) && method_exists( $this->api, 'ensure_property_domains_cached' ) ) {
+			$this->api->ensure_property_domains_cached( $selection['id'] );
+		}
+
+		if ( ! Beardo_GA4_Domain_Match::property_matches_site( $selection['id'] ) ) {
+			$selection = array(
+				'valid' => false,
+				'id'    => '',
+				'name'  => '',
+				'error' => Beardo_GA4_Domain_Match::mismatch_message(),
+			);
+		}
+
+		return $selection;
+	}
+
+	/**
+	 * Properties this site may choose from (all of them when not enforced).
+	 *
+	 * @since 1.8.1
+	 * @param mixed $properties Approved properties.
+	 * @return array<int,array<string,mixed>>
+	 */
+	private function filter_properties_for_site( $properties ) {
+		$properties = is_array( $properties ) ? $properties : array();
+		if ( ! Beardo_GA4_Domain_Match::is_enforced() ) {
+			return $properties;
+		}
+
+		return array_values(
+			array_filter(
+				$properties,
+				function ( $property ) {
+					$property_id = $this->get_known_property_id_from_property( $property );
+					return '' !== $property_id && Beardo_GA4_Domain_Match::property_matches_site( $property_id );
+				}
+			)
+		);
 	}
 
 	/**
@@ -1208,6 +1276,15 @@ class Beardo_GA4_Admin {
 				</p>
 
 				<?php $this->render_properties_error_notice(); ?>
+
+				<?php
+				// admin-settings.js looks up every property never looked up (all
+				// table pages: subsites can only pick properties with known
+				// domains) and reports progress here.
+				?>
+				<div id="ga4-domains-progress" class="ga4-inline-status" aria-live="polite" hidden
+					data-total="<?php echo esc_attr( (string) count( $this->get_cached_network_property_ids() ) ); ?>"
+					data-pending-count="<?php echo esc_attr( (string) $this->count_properties_without_domains( $properties, $property_domains ) ); ?>"><p></p></div>
 
 				<?php
 				$table = new Beardo_GA4_Properties_List_Table( $properties, $property_domains );
@@ -1700,6 +1777,12 @@ class Beardo_GA4_Admin {
 	 * @param array  $cache_stats      Cache stats for the current blog.
 	 */
 	private function render_single_site_property_form( $properties, $current_property, $cache_stats ) {
+		$pending_ids = $this->get_property_ids_without_domains( $properties );
+		$properties  = $this->filter_properties_for_site( $properties );
+		$this->render_domain_lookup_state( $pending_ids );
+		if ( empty( $pending_ids ) ) {
+			$this->render_domain_match_notices( array( 'known' ), $properties, (string) $current_property, true );
+		}
 		?>
 		<form method="post" action="">
 			<?php wp_nonce_field( 'beardo_ga4_settings', 'beardo_ga4_settings_nonce' ); ?>
@@ -1868,12 +1951,44 @@ class Beardo_GA4_Admin {
 				'domain'            => $domain_path,
 				'property_id'        => $property_id,
 				'property_label'     => $property_label,
+				'property_status'    => $this->get_site_property_status( $blog_id, $property_id ),
 				'site_name_search'   => strtolower( $site_name ),
 				'domain_search'      => strtolower( $domain_path ),
 			);
 		}
 
 		return $rows;
+	}
+
+	/**
+	 * Whether a subsite's saved property actually works for that subsite,
+	 * using the same domain check reports use, evaluated as that site (its
+	 * home URL and any beardo_ga4_site_hosts mapping).
+	 *
+	 * A property saved before 1.8.1 can belong to another site: reports are
+	 * refused, so the Subsites tab must not show it as connected.
+	 *
+	 * @since 1.8.1
+	 * @param int    $blog_id     Site ID.
+	 * @param string $property_id Saved property ID.
+	 * @return string '' (none saved), 'connected', 'blocked' (no web stream
+	 *                for the site) or 'unchecked' (domains not looked up yet).
+	 */
+	private function get_site_property_status( $blog_id, $property_id ) {
+		$status = '';
+		if ( '' !== $property_id ) {
+			switch_to_blog( $blog_id );
+			if ( Beardo_GA4_Domain_Match::property_matches_site( $property_id ) ) {
+				$status = 'connected';
+			} elseif ( Beardo_GA4_Domain_Match::has_fetched_domains( $property_id ) ) {
+				$status = 'blocked';
+			} else {
+				$status = 'unchecked';
+			}
+			restore_current_blog();
+		}
+
+		return $status;
 	}
 
 	/**
@@ -1955,17 +2070,23 @@ class Beardo_GA4_Admin {
 					'clearCache'           => wp_create_nonce( 'beardo_ga4_clear_cache' ),
 				),
 				'i18n'            => array(
-					'copiedToClipboard' => __( 'Redirect URI copied to clipboard.', 'beardo-multisite-analytics-ga4' ),
-					'copyRedirectUri'   => __( 'Copy Redirect URI:', 'beardo-multisite-analytics-ga4' ),
-					'testing'           => __( 'Testing...', 'beardo-multisite-analytics-ga4' ),
-					'testConnection'    => __( 'Test Connection', 'beardo-multisite-analytics-ga4' ),
-					'connectionSuccess' => __( 'Connection successful!', 'beardo-multisite-analytics-ga4' ),
-					'connectionFailed'  => __( 'Connection failed: ', 'beardo-multisite-analytics-ga4' ),
-					'disconnectConfirm' => $disconnect_confirm,
-					'clearing'          => __( 'Clearing...', 'beardo-multisite-analytics-ga4' ),
-					'clearCache'        => __( 'Clear Cache', 'beardo-multisite-analytics-ga4' ),
-					'cacheCleared'      => __( 'Cache cleared successfully!', 'beardo-multisite-analytics-ga4' ),
-					'clearCacheFailed'  => __( 'Failed to clear cache.', 'beardo-multisite-analytics-ga4' ),
+					'copiedToClipboard'   => __( 'Redirect URI copied to clipboard.', 'beardo-multisite-analytics-ga4' ),
+					'copyRedirectUri'     => __( 'Copy Redirect URI:', 'beardo-multisite-analytics-ga4' ),
+					'testing'             => __( 'Testing...', 'beardo-multisite-analytics-ga4' ),
+					'testConnection'      => __( 'Test Connection', 'beardo-multisite-analytics-ga4' ),
+					'connectionSuccess'   => __( 'Connection successful!', 'beardo-multisite-analytics-ga4' ),
+					'connectionFailed'    => __( 'Connection failed: ', 'beardo-multisite-analytics-ga4' ),
+					'disconnectConfirm'   => $disconnect_confirm,
+					'clearing'            => __( 'Clearing...', 'beardo-multisite-analytics-ga4' ),
+					'clearCache'          => __( 'Clear Cache', 'beardo-multisite-analytics-ga4' ),
+					'cacheCleared'        => __( 'Cache cleared successfully!', 'beardo-multisite-analytics-ga4' ),
+					'clearCacheFailed'    => __( 'Failed to clear cache.', 'beardo-multisite-analytics-ga4' ),
+					'domainsLookupFailed' => __( 'Some GA4 properties could not be checked against this site\'s domain, so they are not listed. Click Re-sync to try again.', 'beardo-multisite-analytics-ga4' ),
+					/* translators: 1: properties looked up so far, 2: properties to look up on this page. */
+					'domainsProgress'     => __( 'Looking up web stream domains: %1$s of %2$s…', 'beardo-multisite-analytics-ga4' ),
+					'domainsDone'         => __( 'Done. Web stream domains are up to date for all properties.', 'beardo-multisite-analytics-ga4' ),
+					/* translators: %s: number of properties whose domains could not be looked up. */
+					'domainsDoneErrors'   => __( 'Finished, but %s properties could not be checked. Hover over "Error" in the Domain column for the reason, or click Re-sync to try again.', 'beardo-multisite-analytics-ga4' ),
 				),
 			)
 		);
@@ -2275,7 +2396,15 @@ class Beardo_GA4_Admin {
 		$rows    = $this->sort_sites_export_rows( $rows, $orderby, $order );
 
 		$filename = sanitize_file_name( 'beardo-ga4-sites-' . gmdate( 'Y-m-d-His' ) . '.csv' );
-		$output = $this->start_csv_response( $filename, array( 'Site Name', 'Domain', 'GA4 Property ID' ) );
+		// A saved property can be blocked by the domain match; say so, so the
+		// export doesn't imply every listed site is connected.
+		$status_labels = array(
+			'connected' => 'Connected',
+			'blocked'   => 'Not connected (no web stream for this domain)',
+			'unchecked' => 'Not checked yet',
+		);
+
+		$output = $this->start_csv_response( $filename, array( 'Site Name', 'Domain', 'GA4 Property ID', 'Status' ) );
 		foreach ( $rows as $row ) {
 			fputcsv(
 				$output,
@@ -2283,6 +2412,7 @@ class Beardo_GA4_Admin {
 					$this->sanitize_csv_cell( $row['site_name'] ),
 					$this->sanitize_csv_cell( $row['domain'] ),
 					$this->sanitize_csv_cell( $row['property_id'] ),
+					isset( $status_labels[ $row['property_status'] ] ) ? $status_labels[ $row['property_status'] ] : '',
 				)
 			);
 		}
@@ -2302,16 +2432,7 @@ class Beardo_GA4_Admin {
 			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'beardo-multisite-analytics-ga4' ) ) );
 		}
 
-		if ( ! is_multisite() ) {
-			wp_send_json_success(
-				array(
-					'domains_by_property' => array(),
-					'next_offset'         => 0,
-					'done'                => true,
-				)
-			);
-		}
-
+		// Single-site installs fetch domains too: the domain match applies there.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce is verified at the start of this AJAX handler.
 		$offset  = isset( $_POST['offset'] ) ? (int) $_POST['offset'] : 0;
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce is verified at the start of this AJAX handler.
@@ -2325,9 +2446,11 @@ class Beardo_GA4_Admin {
 			$existing = array();
 		}
 
-		$missing_ids = $this->get_missing_property_domain_ids( $all_ids, $existing );
+		// Page over the full ID list, not the missing IDs: the missing list
+		// shrinks after every batch, so an offset into it skips properties.
+		$slice = array_slice( $all_ids, $offset, $limit );
+		$batch = $this->get_missing_property_domain_ids( $slice, $existing );
 
-		$batch = array_slice( $missing_ids, $offset, $limit );
 		$fetch_result = $this->fetch_property_domain_batch( $batch, $existing );
 		$existing     = $fetch_result['existing'];
 		$updated      = $fetch_result['updated'];
@@ -2335,8 +2458,8 @@ class Beardo_GA4_Admin {
 
 		Beardo_GA4_Options::update_global( 'beardo_ga4_property_web_domains', $existing );
 
-		$next_offset = $offset + count( $batch );
-		$done        = $next_offset >= count( $missing_ids );
+		$next_offset = $offset + count( $slice );
+		$done        = $next_offset >= count( $all_ids );
 
 		wp_send_json_success(
 			array(
@@ -2399,6 +2522,23 @@ class Beardo_GA4_Admin {
 		}
 
 		return array_values( array_unique( $known_ids ) );
+	}
+
+	/**
+	 * Number of properties whose web streams have never been looked up.
+	 *
+	 * @since 1.8.1
+	 * @param mixed               $properties Cached properties.
+	 * @param array<string,mixed> $domains    Domains by property ID.
+	 * @return int
+	 */
+	private function count_properties_without_domains( $properties, $domains ) {
+		$ids = array();
+		foreach ( is_array( $properties ) ? $properties : array() as $property ) {
+			$ids[] = $this->get_known_property_id_from_property( $property );
+		}
+
+		return count( $this->get_missing_property_domain_ids( array_filter( $ids ), is_array( $domains ) ? $domains : array() ) );
 	}
 
 	/**
@@ -2587,14 +2727,16 @@ class Beardo_GA4_Admin {
 
 		// Check if network is authenticated.
 		$is_authenticated = $this->api->is_authenticated();
-		$properties       = Beardo_GA4_Options::get_global( 'beardo_ga4_network_properties', array() );
-		$property_saved   = $this->save_subsite_property_selection( $properties );
+		$all_properties   = Beardo_GA4_Options::get_global( 'beardo_ga4_network_properties', array() );
+		$property_saved   = $this->save_subsite_property_selection( $all_properties );
+		$properties       = $this->filter_properties_for_site( $all_properties );
 		$current_property = get_option( 'beardo_ga4_property_id', '' );
 		$cache_stats      = $this->cache->get_cache_stats( get_current_blog_id() );
 
 		if ( $property_saved ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Property saved successfully!', 'beardo-multisite-analytics-ga4' ) . '</p></div>';
 		}
+		$this->render_domain_match_notices( $all_properties, $properties, (string) $current_property );
 
 		// Enqueue admin styles and the settings page script.
 		wp_enqueue_style( 'beardo-ga4-admin', BEARDO_GA4_ASSETS_URL . self::ADMIN_CSS_PATH, array(), BEARDO_GA4_VERSION );
@@ -2615,11 +2757,11 @@ class Beardo_GA4_Admin {
 						?>
 					</p>
 				</div>
-			<?php elseif ( empty( $properties ) ) : ?>
+			<?php elseif ( empty( $all_properties ) ) : ?>
 				<div class="notice notice-warning">
 					<p><?php echo esc_html__( 'No GA4 properties found. Please sync properties in the network settings.', 'beardo-multisite-analytics-ga4' ); ?></p>
 				</div>
-			<?php else : ?>
+			<?php elseif ( ! empty( $properties ) ) : // When none match, render_domain_match_notices() has explained why. ?>
 				<form method="post" action="">
 					<?php wp_nonce_field( 'beardo_ga4_settings', 'beardo_ga4_settings_nonce' ); ?>
 
@@ -2685,6 +2827,79 @@ class Beardo_GA4_Admin {
 	}
 
 	/**
+	 * Property IDs whose web stream domains have not been fetched yet.
+	 *
+	 * @since 1.8.1
+	 * @param mixed $properties Approved properties.
+	 * @return string[]
+	 */
+	private function get_property_ids_without_domains( $properties ) {
+		$pending = array();
+		if ( Beardo_GA4_Domain_Match::is_enforced() && is_array( $properties ) ) {
+			foreach ( $properties as $property ) {
+				$property_id = $this->get_known_property_id_from_property( $property );
+				if ( '' !== $property_id && ! Beardo_GA4_Domain_Match::has_fetched_domains( $property_id ) ) {
+					$pending[] = $property_id;
+				}
+			}
+		}
+		return $pending;
+	}
+
+	/**
+	 * While domains are unknown, emit the markup admin-settings.js uses to
+	 * fetch them in batches; it reloads the page when every batch is done.
+	 *
+	 * Deliberately not a WordPress `.notice`: admin customizers that hide
+	 * notices remove them from the DOM, which would take the property IDs
+	 * with them and the lookup would never run.
+	 *
+	 * @since 1.8.1
+	 * @param string[] $pending_ids Property IDs without known domains.
+	 * @return void
+	 */
+	private function render_domain_lookup_state( $pending_ids ) {
+		if ( empty( $pending_ids ) ) {
+			return;
+		}
+		?>
+		<div id="ga4-domains-pending" class="ga4-inline-status" aria-live="polite">
+			<p><?php echo esc_html__( 'Checking which GA4 properties belong to this site. The page will refresh when this finishes.', 'beardo-multisite-analytics-ga4' ); ?></p>
+			<?php foreach ( $pending_ids as $pending_id ) : ?>
+				<span class="ga4-property-domain" data-property-id="<?php echo esc_attr( $pending_id ); ?>" data-pending="1" hidden></span>
+			<?php endforeach; ?>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Explain refused or missing domain matches on the subsite settings page.
+	 *
+	 * @since 1.8.1
+	 * @param mixed  $all_properties   Every approved property.
+	 * @param array  $site_properties  Properties matching this site.
+	 * @param string $current_property Saved property ID.
+	 * @param bool   $inline           Render inside the property box with plugin
+	 *                                 styling instead of as a WordPress notice,
+	 *                                 which notice-hiding customizers remove.
+	 * @return void
+	 */
+	private function render_domain_match_notices( $all_properties, $site_properties, $current_property, $inline = false ) {
+		$message = $this->property_selection_error;
+
+		if ( '' === $message && ! empty( $all_properties ) && empty( $site_properties ) ) {
+			$message = Beardo_GA4_Domain_Match::no_match_message();
+		} elseif ( '' === $message && '' !== $current_property && ! Beardo_GA4_Domain_Match::property_matches_site( $current_property ) ) {
+			$message = Beardo_GA4_Domain_Match::mismatch_message();
+		}
+
+		if ( '' !== $message ) {
+			$class = $inline ? 'ga4-inline-status ga4-inline-status--warning' : 'notice notice-warning';
+			echo '<div class="' . esc_attr( $class ) . '"><p>' . esc_html( $message ) . '</p></div>';
+		}
+	}
+
+	/**
 	 * Save selected property for multisite subsite settings page.
 	 *
 	 * @since 1.5.2
@@ -2710,6 +2925,7 @@ class Beardo_GA4_Admin {
 			$this->save_valid_property_selection( $selection['id'], $selection['name'] );
 			$saved = true;
 		}
+		$this->property_selection_error = $selection['error'];
 
 		return $saved;
 	}

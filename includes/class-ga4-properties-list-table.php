@@ -205,9 +205,14 @@ class Beardo_GA4_Properties_List_Table extends WP_List_Table {
 			: array();
 
 		$text = ! empty( $domains ) ? implode( ', ', array_map( 'strval', $domains ) ) : '—';
+
+		// Only properties never looked up are fetched by admin-settings.js.
+		$pending = ( '' !== $property_id && ! array_key_exists( $property_id, $this->domains_by_property ) ) ? ' data-pending="1"' : '';
+
 		return sprintf(
-			'<span class="ga4-property-domain" data-property-id="%s">%s</span>',
+			'<span class="ga4-property-domain" data-property-id="%s"%s>%s</span>',
 			esc_attr( $property_id ),
+			$pending,
 			esc_html( $text )
 		);
 	}

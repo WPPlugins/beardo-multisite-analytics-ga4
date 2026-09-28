@@ -5,7 +5,7 @@ Tags: google analytics, GA4, analytics dashboard, multisite, analytics
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 8.0
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,17 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 
 == Changelog ==
 
+= 1.8.1 =
+* Security: A site can only use a GA4 property that has a web stream for the site's own domain. Before this, a multisite site admin could pick another subsite's property from the network account and read its analytics. The check runs when the property is saved and again on every report, so properties saved before this release must match too.
+* Security: The development-only `tools/lint.php` script now exits unless it is run from the command line.
+* Improvement: The property list only shows properties whose web stream matches the site, on single-site installs as well as multisite. If none match, a notice explains how to add the site's domain in Google Analytics.
+* New: `beardo_ga4_require_domain_match`, `beardo_ga4_site_hosts` and `beardo_ga4_property_allowed_for_site` filters, for staging copies and mapped domains.
+* Improvement: The network Properties tab looks up web stream domains for all properties, not just the page on screen, shows progress while it runs, and says when it has finished.
+* Fix: With more than 10 GA4 properties, some were skipped when checking web-stream domains, so after a Re-sync a single site could lose its own property from the dropdown.
+* Fix: On single site the domain lookup could not run when an admin customizer hid WordPress notices, leaving the property list empty. The lookup status and property box messages no longer use notice markup.
+* Fix: The network Subsites tab and its CSV export no longer show a blocked property (for example one saved before this release that belongs to another site) as connected. Those rows now say "Not connected" and why.
+* Fix: The subsite settings page no longer shows "No GA4 properties found" beside the domain-match notice when the account has properties but none for this site.
+
 = 1.8.0 =
 * New: Print / PDF export for the analytics page. A new Print Report button (or Ctrl+P / Cmd+P) produces a branded, light-theme report ready to print or save as PDF: site logo, name and tagline, the active date range, and the generation date. Admin menus, controls, and floating widgets from other plugins (such as chat buttons) are hidden. Designed to fit on one page for the default 30-day view, on paper as well as PDF.
 * New: Charts are repainted in the light theme when printing, even when the admin is in dark mode, and restored afterwards.
@@ -284,6 +295,9 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 * Mobile responsive design
 
 == Upgrade Notice ==
+
+= 1.8.1 =
+Security release: a site can only use a GA4 property whose web stream matches its own domain. After updating, check the network Subsites tab for sites marked "Not connected". Staging or mapped-domain sites may need the beardo_ga4_site_hosts filter.
 
 = 1.8.0 =
 Feature release: adds a branded, one-page print / PDF report to the analytics page. Safe to update; no action required.

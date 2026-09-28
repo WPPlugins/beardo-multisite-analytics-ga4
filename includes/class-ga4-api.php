@@ -803,6 +803,12 @@ class Beardo_GA4_API {
 			return new WP_Error( 'invalid_property_id', __( 'Invalid property ID.', 'beardo-multisite-analytics-ga4' ) );
 		}
 
+		// On multisite the approved list is network-wide; the property must also
+		// belong to THIS site. Checked on every report, not only at save time.
+		if ( ! $this->property_allowed_for_current_site( $property_id ) ) {
+			return new WP_Error( 'property_domain_mismatch', Beardo_GA4_Domain_Match::mismatch_message() );
+		}
+
 		// Restrict every report to the property's real hostnames so GA4 ghost /
 		// referral spam (fake hits carrying a foreign hostname) is excluded.
 		$request_body = Beardo_GA4_Report_Filter::apply( $request_body, $property_id );
@@ -902,6 +908,21 @@ class Beardo_GA4_API {
 		);
 
 		return $response_body;
+	}
+
+	/**
+	 * Whether the current site may report on a property (domain match).
+	 *
+	 * @since 1.8.1
+	 * @param string $property_id Approved property ID.
+	 * @return bool
+	 */
+	private function property_allowed_for_current_site( $property_id ) {
+		if ( Beardo_GA4_Domain_Match::is_enforced() && ! Beardo_GA4_Domain_Match::has_known_domains( $property_id ) ) {
+			$this->ensure_property_domains_cached( $property_id );
+		}
+
+		return Beardo_GA4_Domain_Match::property_matches_site( $property_id );
 	}
 
 	/**

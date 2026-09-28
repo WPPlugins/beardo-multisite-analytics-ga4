@@ -27,7 +27,7 @@ class Beardo_GA4_Sites_List_Table extends WP_List_Table {
 	/**
 	 * Raw site rows.
 	 *
-	 * @var array<int,array{blog_id:int,site_name:string,domain:string,property_id:string,property_label:string}>
+	 * @var array<int,array{blog_id:int,site_name:string,domain:string,property_id:string,property_label:string,property_status:string}>
 	 */
 	private $site_rows;
 
@@ -103,17 +103,19 @@ class Beardo_GA4_Sites_List_Table extends WP_List_Table {
 			$domain = isset( $row['domain'] ) ? (string) $row['domain'] : '';
 			$property_id = isset( $row['property_id'] ) ? (string) $row['property_id'] : '';
 			$property_label = isset( $row['property_label'] ) ? (string) $row['property_label'] : '';
+			$property_status = isset( $row['property_status'] ) ? (string) $row['property_status'] : '';
 
 			if ( 0 === $blog_id || '' === $site_name ) {
 				continue;
 			}
 
 			$items[] = array(
-				'blog_id'        => $blog_id,
-				'site_name'      => $site_name,
-				'domain'         => $domain,
-				'property_id'    => $property_id,
-				'property_label' => $property_label,
+				'blog_id'         => $blog_id,
+				'site_name'       => $site_name,
+				'domain'          => $domain,
+				'property_id'     => $property_id,
+				'property_label'  => $property_label,
+				'property_status' => $property_status,
 			);
 		}
 
@@ -196,7 +198,21 @@ class Beardo_GA4_Sites_List_Table extends WP_List_Table {
 	 * @return string
 	 */
 	protected function column_property_label( $item ) {
-		return esc_html( isset( $item['property_label'] ) ? (string) $item['property_label'] : '' );
+		$label  = esc_html( isset( $item['property_label'] ) ? (string) $item['property_label'] : '' );
+		$status = isset( $item['property_status'] ) ? (string) $item['property_status'] : '';
+
+		// A property saved before 1.8.1 may belong to another site; reports are
+		// refused, so never let it read as connected.
+		$notes = array(
+			'blocked'   => __( 'Not connected: this property has no web stream for this site\'s domain, so its analytics are blocked. The site needs a property for its own domain.', 'beardo-multisite-analytics-ga4' ),
+			'unchecked' => __( 'Not checked yet: open the Properties tab to look up web stream domains.', 'beardo-multisite-analytics-ga4' ),
+		);
+
+		if ( isset( $notes[ $status ] ) ) {
+			$label .= '<br><span class="ga4-site-status ga4-site-status--' . esc_attr( $status ) . '">' . esc_html( $notes[ $status ] ) . '</span>';
+		}
+
+		return $label;
 	}
 
 	/**

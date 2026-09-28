@@ -93,6 +93,46 @@ body.wapc-dark .ga4-instructions-container {
 	border: 1px solid var(--ga4-badge-warn-border);
 }
 
+/*
+ * In-box status messages. Not WordPress `.notice` markup on purpose: admin
+ * customizers that hide notices delete them from the DOM.
+ */
+.ga4-inline-status {
+	margin: 0 0 16px;
+	padding: 10px 14px;
+	background: var(--ga4-surface-alt);
+	border: 1px solid var(--ga4-border);
+	border-left: 4px solid var(--ga4-accent);
+	border-radius: 4px;
+}
+
+.ga4-inline-status p {
+	margin: 0;
+}
+
+/* Subsites tab: why a saved property is not in use. */
+.ga4-site-status {
+	display: inline-block;
+	margin-top: 4px;
+	font-size: 12px;
+	color: var(--ga4-text-muted);
+}
+
+.ga4-site-status--blocked {
+	padding: 2px 6px;
+	background: var(--ga4-badge-warn-bg);
+	color: var(--ga4-badge-warn-text);
+	border: 1px solid var(--ga4-badge-warn-border);
+	border-radius: 3px;
+}
+
+.ga4-inline-status--warning {
+	background: var(--ga4-badge-warn-bg);
+	color: var(--ga4-badge-warn-text);
+	border-color: var(--ga4-badge-warn-border);
+	border-left-color: var(--ga4-badge-warn-text);
+}
+
 /* Properties Box */
 .ga4-properties-box {
 	background: var(--ga4-surface);

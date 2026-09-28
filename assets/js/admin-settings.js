@@ -143,84 +143,155 @@
 	}
 
 	/**
-	 * Fetch GA4 property web domains for the currently-visible rows in batches.
+	 * Decide what to look up. Network Properties tab: every property never
+	 * looked up, across all table pages (the server pages over the full
+	 * list, so no IDs are sent). Single-site box: the pending IDs it lists.
+	 *
+	 * @return {?{ids: ?Array<string>, total: number, pending: number}} Plan, or null when nothing is pending.
 	 */
-	function fetchPropertyDomains() {
-		if ( ! settings.isAuthenticated ) {
-			return;
-		}
-
-		const $cells = $( '.ga4-property-domain[data-property-id]' );
-		if ( ! $cells.length ) {
-			return;
+	function getDomainLookupPlan() {
+		const $progress = $( '#ga4-domains-progress' );
+		if ( $progress.length ) {
+			const pending = parseInt( $progress.data( 'pending-count' ), 10 ) || 0;
+			return pending > 0
+				? { ids: null, total: parseInt( $progress.data( 'total' ), 10 ) || pending, pending: pending }
+				: null;
 		}
 
 		const ids = [];
-		$cells.each( function() {
+		$( '.ga4-property-domain[data-property-id][data-pending]' ).each( function() {
 			const pid = ( $( this ).data( 'property-id' ) || '' ).toString().trim();
 			if ( pid ) {
 				ids.push( pid );
 			}
 		} );
-		if ( ! ids.length ) {
+
+		return ids.length ? { ids: ids, total: ids.length, pending: ids.length } : null;
+	}
+
+	/**
+	 * Write looked-up domains (and lookup errors) into any visible cells.
+	 *
+	 * @param {Object} data Batch response data.
+	 */
+	function updateDomainCells( data ) {
+		const domainsByProperty = data.domains_by_property || {};
+		const errorsByProperty = data.errors_by_property || {};
+
+		Object.keys( domainsByProperty ).forEach( function( propertyId ) {
+			const domains = domainsByProperty[ propertyId ] || [];
+			$( '.ga4-property-domain[data-property-id="' + propertyId + '"]' ).text( domains.length ? domains.join( ', ' ) : '—' );
+		} );
+		Object.keys( errorsByProperty ).forEach( function( propertyId ) {
+			const msg = ( errorsByProperty[ propertyId ] || '' ).toString();
+			if ( msg ) {
+				$( '.ga4-property-domain[data-property-id="' + propertyId + '"]' ).text( 'Error' ).attr( 'title', msg );
+			}
+		} );
+	}
+
+	/**
+	 * Status UI for a running lookup: the progress line on the network
+	 * Properties tab, or the single-site "Checking…" box, whose dropdown and
+	 * Save button stay disabled meanwhile (saving the incomplete list would
+	 * clear the selection).
+	 *
+	 * @param {{total: number}} plan Lookup plan.
+	 * @return {{progress: Function, finish: Function}} Status callbacks.
+	 */
+	function createDomainLookupStatus( plan ) {
+		const $progress = $( '#ga4-domains-progress' );
+		const $pending = $( '#ga4-domains-pending' );
+		const $propertyControls = $( '#beardo_ga4_property_id' ).closest( 'form' ).find( 'select, :submit' );
+
+		if ( $pending.length ) {
+			$propertyControls.prop( 'disabled', true );
+		}
+
+		function progress( offset ) {
+			$progress.prop( 'hidden', false ).find( 'p' ).text(
+				( i18n.domainsProgress || '' )
+					.replace( '%1$s', Math.min( offset, plan.total ) )
+					.replace( '%2$s', plan.total )
+			);
+		}
+
+		/**
+		 * Single site reloads once something was fetched, so the list only
+		 * shows this site's properties; if every lookup failed it says so
+		 * instead of promising a refresh that won't come.
+		 *
+		 * @param {boolean} anyUpdated Whether any domains were fetched.
+		 * @param {number}  failed     Properties that could not be checked.
+		 */
+		function finish( anyUpdated, failed ) {
+			if ( ! $pending.length ) {
+				$progress.toggleClass( 'ga4-inline-status--warning', failed > 0 ).find( 'p' ).text(
+					failed > 0 ? ( i18n.domainsDoneErrors || '' ).replace( '%s', failed ) : i18n.domainsDone
+				);
+			} else if ( anyUpdated ) {
+				window.location.reload();
+			} else {
+				$pending.addClass( 'ga4-inline-status--warning' ).find( 'p' ).text( i18n.domainsLookupFailed );
+				$propertyControls.prop( 'disabled', false );
+			}
+		}
+
+		return { progress: progress, finish: finish };
+	}
+
+	/**
+	 * Look up web stream domains in batches, one request at a time.
+	 */
+	function fetchPropertyDomains() {
+		const plan = settings.isAuthenticated ? getDomainLookupPlan() : null;
+		if ( ! plan ) {
 			return;
 		}
 
+		const status = createDomainLookupStatus( plan );
 		const batchSize = 10;
 		let offset = 0;
-		let running = false;
+		let anyUpdated = false;
+		let failed = 0;
 
-		function updateCells( map ) {
-			if ( ! map ) {
-				return;
-			}
-			Object.keys( map ).forEach( function( propertyId ) {
-				const domains = map[ propertyId ] || [];
-				const text = ( domains && domains.length ) ? domains.join( ', ' ) : '—';
-				$( '.ga4-property-domain[data-property-id="' + propertyId + '"]' ).text( text );
-			} );
-		}
-
-		function updateErrors( errors ) {
-			if ( ! errors ) {
-				return;
-			}
-			Object.keys( errors ).forEach( function( propertyId ) {
-				const msg = ( errors[ propertyId ] || '' ).toString();
-				if ( ! msg ) {
-					return;
-				}
-				$( '.ga4-property-domain[data-property-id="' + propertyId + '"]' ).text( 'Error' ).attr( 'title', msg );
-			} );
+		// A request failed outright: what it had not reached counts as not
+		// checked (capped, as the network offset also passes known properties).
+		function failRemaining() {
+			failed = Math.min( plan.pending, failed + Math.max( 0, plan.total - offset ) );
+			status.finish( anyUpdated, failed );
 		}
 
 		function fetchNext() {
-			if ( running ) {
-				return;
-			}
-			running = true;
-
-			$.post( window.ajaxurl, {
+			const request = {
 				action: 'beardo_ga4_fetch_property_domains_batch',
 				nonce: nonces.fetchPropertyDomains,
-				property_ids: ids,
 				offset: offset,
 				limit: batchSize
-			}, function( response ) {
+			};
+			if ( plan.ids ) {
+				request.property_ids = plan.ids;
+			}
+
+			$.post( window.ajaxurl, request, function( response ) {
 				if ( ! response || ! response.success ) {
-					running = false;
+					failRemaining();
 					return;
 				}
-				updateCells( response.data.domains_by_property || {} );
-				updateErrors( response.data.errors_by_property || {} );
+				updateDomainCells( response.data );
+				anyUpdated = anyUpdated || Object.keys( response.data.domains_by_property || {} ).length > 0;
+				failed += Object.keys( response.data.errors_by_property || {} ).length;
 				offset = response.data.next_offset || 0;
-				running = false;
-				if ( ! response.data.done ) {
+				status.progress( offset );
+				if ( response.data.done ) {
+					status.finish( anyUpdated, failed );
+				} else {
 					window.setTimeout( fetchNext, 150 );
 				}
-			} );
+			} ).fail( failRemaining );
 		}
 
+		status.progress( 0 );
 		fetchNext();
 	}
 
