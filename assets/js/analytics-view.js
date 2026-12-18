@@ -164,7 +164,6 @@
 	function loadAnalyticsData(dateRange) {
 		const $loading = $('#ga4-loading');
 		const $overview = $('#ga4-overview');
-		const $topPages = $('#ga4-top-pages');
 
 		// Show loading.
 		$loading.show();
@@ -664,7 +663,7 @@
 		const colors = theme.palette.slice(0, config.seriesCount);
 
 		// Prepare datasets based on chart type.
-		let datasets = [];
+		let datasets;
 		const baseDataset = {
 			data: data.values || [],
 			backgroundColor: colors,

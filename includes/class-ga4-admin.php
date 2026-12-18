@@ -44,6 +44,30 @@ class Beardo_GA4_Admin {
 	private const ADMIN_API_LIBRARY_URL = 'https://console.cloud.google.com/apis/library/analyticsadmin.googleapis.com';
 
 	/**
+	 * Menu slug of the full analytics page under the Dashboard menu.
+	 *
+	 * @since 1.8.3
+	 * @var string
+	 */
+	public const DASHBOARD_ANALYTICS_SLUG = 'beardo-ga4-dashboard-analytics';
+
+	/**
+	 * Capability the Dashboard analytics page is registered with.
+	 *
+	 * @since 1.8.3
+	 * @var string
+	 */
+	private const DASHBOARD_ANALYTICS_CAPABILITY = 'read';
+
+	/**
+	 * Parent file of the Dashboard menu.
+	 *
+	 * @since 1.8.3
+	 * @var string
+	 */
+	private const DASHBOARD_PARENT_FILE = 'index.php';
+
+	/**
 	 * API instance.
 	 *
 	 * @var Beardo_GA4_API
@@ -103,6 +127,7 @@ class Beardo_GA4_Admin {
 		// Subsite admin hooks.
 		if ( is_admin() && ! is_network_admin() ) {
 			add_action( 'admin_menu', array( $this, 'add_subsite_admin_menu' ) );
+			add_action( 'admin_menu', array( $this, 'ensure_dashboard_analytics_page_access' ), PHP_INT_MAX );
 			add_action( 'admin_init', array( $this, 'register_subsite_settings' ) );
 		}
 
@@ -399,15 +424,85 @@ class Beardo_GA4_Admin {
 			)
 		);
 
+		$entry = $this->get_dashboard_analytics_submenu_entry();
+
 		$this->remember_page_hook(
 			add_dashboard_page(
-				__( 'GA4 Analytics Dashboard', 'beardo-multisite-analytics-ga4' ),
-				__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
-				'read',
-				'beardo-ga4-dashboard-analytics',
+				$entry[3],
+				$entry[0],
+				$entry[1],
+				$entry[2],
 				array( $this, 'render_dashboard_analytics_page' )
 			)
 		);
+	}
+
+	/**
+	 * Build the Dashboard submenu entry for the analytics page.
+	 *
+	 * Uses core's $submenu row layout: menu title, capability, slug, page title.
+	 *
+	 * @since 1.8.3
+	 * @return array{0: string, 1: string, 2: string, 3: string}
+	 */
+	private function get_dashboard_analytics_submenu_entry() {
+		return array(
+			__( 'GA4 Analytics', 'beardo-multisite-analytics-ga4' ),
+			self::DASHBOARD_ANALYTICS_CAPABILITY,
+			self::DASHBOARD_ANALYTICS_SLUG,
+			__( 'GA4 Analytics Dashboard', 'beardo-multisite-analytics-ga4' ),
+		);
+	}
+
+	/**
+	 * Keep the analytics page reachable after a menu editor rebuilds the admin menu.
+	 *
+	 * Core's user_can_access_admin_page() finds the requested page by scanning
+	 * the global $submenu tree. Menu editors such as WP Admin Pro Customizer
+	 * empty that tree and rebuild it from a per-role configuration, so a role
+	 * whose configuration omits this entry is refused with "Sorry, you are not
+	 * allowed to access this page" even though the page only needs `read`.
+	 *
+	 * Runs last on admin_menu, only on a request for this page, and only when
+	 * the entry is missing. The Dashboard parent is placed first so core
+	 * resolves the page's parent (and hook name) the way it was registered.
+	 *
+	 * @since 1.8.3
+	 * @return void
+	 */
+	public function ensure_dashboard_analytics_page_access() {
+		global $submenu;
+
+		if ( ! $this->is_dashboard_analytics_page_request() || ! current_user_can( self::DASHBOARD_ANALYTICS_CAPABILITY ) ) {
+			return;
+		}
+
+		$submenu = is_array( $submenu ) ? $submenu : array();
+		$entries = isset( $submenu[ self::DASHBOARD_PARENT_FILE ] ) && is_array( $submenu[ self::DASHBOARD_PARENT_FILE ] )
+			? $submenu[ self::DASHBOARD_PARENT_FILE ]
+			: array();
+
+		foreach ( $entries as $entry ) {
+			if ( isset( $entry[2] ) && self::DASHBOARD_ANALYTICS_SLUG === $entry[2] ) {
+				return;
+			}
+		}
+
+		$entries[] = $this->get_dashboard_analytics_submenu_entry();
+		$submenu   = array( self::DASHBOARD_PARENT_FILE => $entries ) + $submenu;
+	}
+
+	/**
+	 * Whether the current admin request is for the Dashboard analytics page.
+	 *
+	 * @since 1.8.3
+	 * @return bool
+	 */
+	private function is_dashboard_analytics_page_request() {
+		$pagenow     = isset( $GLOBALS['pagenow'] ) ? (string) $GLOBALS['pagenow'] : '';
+		$plugin_page = isset( $GLOBALS['plugin_page'] ) ? (string) $GLOBALS['plugin_page'] : '';
+
+		return self::DASHBOARD_PARENT_FILE === $pagenow && self::DASHBOARD_ANALYTICS_SLUG === $plugin_page;
 	}
 
 	/**
@@ -442,7 +537,7 @@ class Beardo_GA4_Admin {
 	 * @since 1.5.2
 	 */
 	public function render_dashboard_analytics_page() {
-		if ( ! current_user_can( 'read' ) ) {
+		if ( ! current_user_can( self::DASHBOARD_ANALYTICS_CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'beardo-multisite-analytics-ga4' ) );
 		}
 

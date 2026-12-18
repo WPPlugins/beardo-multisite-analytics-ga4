@@ -3,9 +3,9 @@ Contributors: beardotools
 Donate link: https://beardo.tools/donate/
 Tags: google analytics, GA4, analytics dashboard, multisite, analytics
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.8.2
+Stable tag: 1.8.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,10 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 
 == Changelog ==
 
+= 1.8.3 =
+* Fix: The GA4 Analytics page under Dashboard opened with "Sorry, you are not allowed to access this page" for non-admin users when an admin menu editor (for example WP Admin Pro Customizer) rebuilt the admin menu without that entry. The page only needs the `read` capability; it now restores its Dashboard menu entry on its own requests so WordPress can find it.
+* Compatibility: Tested up to WordPress 7.2.
+
 = 1.8.2 =
 * Docs: The Instructions tab now walks through the Google Auth Platform steps needed to connect: fill in Branding (home page, privacy policy link and the site's authorized domain), then publish the app. Leaving the app in Testing mode blocks sign-in with "Error 403: access_denied" for accounts that are not test users, and sign-ins expire after 7 days.
 * Docs: The Instructions tab explains the "Google hasn't verified this app" screen, with new troubleshooting entries for it and for Google asking for an app domain or privacy policy before publishing.
@@ -299,6 +303,9 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 * Mobile responsive design
 
 == Upgrade Notice ==
+
+= 1.8.3 =
+Maintenance release: fixes a permissions error on the Dashboard analytics page for non-admin users on sites with an admin menu editor. Tested with WordPress 7.2. Safe to update; no action required.
 
 = 1.8.2 =
 Documentation release: clearer Google setup steps (publish the app instead of relying on test users). Safe to update; no action required.
