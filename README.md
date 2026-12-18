@@ -2,8 +2,6 @@
 
 Display Google Analytics 4 data in each subsite's dashboard with network-level authentication.
 
-Tested up to: 6.8
-Stable tag: 1.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 

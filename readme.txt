@@ -5,7 +5,7 @@ Tags: google analytics, GA4, analytics dashboard, multisite, analytics
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 8.0
-Stable tag: 1.8.3
+Stable tag: 1.8.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -183,6 +183,9 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 
 == Changelog ==
 
+= 1.8.4 =
+* Fix: The bundled `README.md` listed an old "Tested up to" and "Stable tag". Those lines are removed; `readme.txt` is the only place they are written. No change to how the plugin works.
+
 = 1.8.3 =
 * Fix: The GA4 Analytics page under Dashboard opened with "Sorry, you are not allowed to access this page" for non-admin users when an admin menu editor (for example WP Admin Pro Customizer) rebuilt the admin menu without that entry. The page only needs the `read` capability; it now restores its Dashboard menu entry on its own requests so WordPress can find it.
 * Compatibility: Tested up to WordPress 7.2.
@@ -303,6 +306,9 @@ Support is available at [help.beardo.tools](https://help.beardo.tools). You can 
 * Mobile responsive design
 
 == Upgrade Notice ==
+
+= 1.8.4 =
+Maintenance release: fixes a permissions error on the Dashboard analytics page for non-admin users on sites with an admin menu editor, and corrects packaged documentation. Tested with WordPress 7.2. Safe to update; no action required.
 
 = 1.8.3 =
 Maintenance release: fixes a permissions error on the Dashboard analytics page for non-admin users on sites with an admin menu editor. Tested with WordPress 7.2. Safe to update; no action required.

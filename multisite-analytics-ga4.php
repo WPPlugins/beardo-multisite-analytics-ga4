@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Beardo Multisite Analytics for GA4
  * Description: Display Google Analytics 4 data in site dashboard with network-level authentication.
- * Version: 1.8.3
+ * Version: 1.8.4
  * Author: Beardo.Tools
  * Author URI: https://beardo.tools
  * License: GPL v2 or later
@@ -33,7 +33,7 @@ final class Beardo_GA4_Multisite_Dashboard {
 	 *
 	 * @var string
 	 */
-	const VERSION = '1.8.3';
+	const VERSION = '1.8.4';
 
 	/**
 	 * Minimum WordPress version.
